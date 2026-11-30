@@ -2098,20 +2098,14 @@ function renderGiftHistory(gifts) {
       <header>
         ${renderEventAvatar(gift)}
         <span class="name">${renderDecoratedName(gift)}</span>
-        <span class="comment-side">
-          ${commentVisitMeta(gift)}
-          <span class="time">${formatClock(gift.at)}</span>
-        </span>
       </header>
       <div class="gift-event-body">
         ${renderGiftArtwork(gift)}
         <div class="gift-event-info">
-          <strong>${escapeHtml(gift.giftName || "ギフト")}</strong>
-          ${eventSourceBadge(gift)}
-          <span>×${formatNumber(gift.repeatCount)}</span>
-          <small>${formatNumber(gift.totalDiamonds)} ダイヤ</small>
+          <span class="gift-line"><strong>${escapeHtml(gift.giftName || "ギフト")}</strong> <span class="gift-count">×${formatNumber(gift.repeatCount)}</span></span>
         </div>
       </div>
+      <div class="gift-meta"><time>${formatClock(gift.at)}</time><span>${formatNumber(gift.totalDiamonds)} ダイヤ</span>${commentVisitMeta(gift)} ${eventSourceBadge(gift)}</div>
     </article>
   `).join("");
 }
