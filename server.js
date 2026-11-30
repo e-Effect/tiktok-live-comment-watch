@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { dailyRank } from "./lib/daily-rank.js";
 import { EventEmitter } from "node:events";
 import { readFile } from "node:fs/promises";
 import { dirname, extname, join, normalize } from "node:path";
@@ -2671,6 +2672,7 @@ const server = createServer(async (request, response) => {
       ok: true,
       sessions: sessions.size,
       liveAiAvailable: Boolean(liveAi.apiKey),
+      internalRankSchedule: "12:00 Asia/Tokyo",
       uptimeSeconds: Math.floor(getUptimeSeconds()),
       provider: providerInfo,
       collector: {
@@ -3430,6 +3432,13 @@ const server = createServer(async (request, response) => {
 });
 
 await eventStore.init();
+
+const refreshNoonRank = dailyRank(eventStore, "mentalist_k");
+function tickNoonRank() {
+  void refreshNoonRank();
+  setTimeout(tickNoonRank, 60000 - Date.now() % 60000).unref();
+}
+tickNoonRank();
 
 const collectorStream=attachCollectorStream(server,{enabled:EXTERNAL_COLLECTOR_ENABLED,
   authorize:request=>isAuthorizedWithKey(request,COLLECTOR_INGEST_KEY),ingest:ingestCollectorBatch});
