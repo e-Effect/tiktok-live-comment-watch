@@ -6,6 +6,7 @@ test("recognizes common first-visit claims and spelling variations", () => {
   const claims = [
     "初見",
     "初見です",
+    "初見です・心読むってどんなんかな❓️",
     "初見です🙂‍↕️",
     "こんばんわ〜初見です🥰",
     "初見ですやりたいです！",
@@ -31,6 +32,9 @@ test("does not react to questions, greetings aimed at others, or admitted jokes"
   const nonClaims = [
     "初見ですか？",
     "初見さんいらっしゃい",
+    "初見さんハートミーで遊べるよお",
+    "初見です・じゃないです",
+    "初見です。ってどういう意味？",
     "初見ではありません",
     "初見じゃないです",
     "初見詐欺です",
