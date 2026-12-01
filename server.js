@@ -23,7 +23,7 @@ import { AttentionAlerts } from "./lib/attention-alerts.js";
 import { WelcomeAlerts } from "./lib/welcome-alerts.js";
 import {ScreenshotWatch,listScreenshotRecords,addScreenshotRecords,toggleScreenshotRecord} from './lib/screenshot-records.js';
 import { parseBirthdayComment, validBirthday, birthdayLabel, japanCalendarDay } from "./lib/birthday.js";
-import { createGiftExclusionAlert, isExcludedPerformanceGift } from "./lib/gift-exclusion.js";
+import { createGiftExclusionAlert, isExcludedPerformanceGift, lookupGiftExclusion } from "./lib/gift-exclusion.js";
 import { avatarUrlFromUser } from "./lib/avatar-url.js";
 import { giftImageUrlFromEvent } from "./lib/gift-image-url.js";
 import {
@@ -916,11 +916,7 @@ class LiveSession extends EventEmitter {
     let alert = null;
     let slotExcluded = true; // Never start a draw when the eligibility check failed.
     try {
-      alert = await createGiftExclusionAlert(gift, async (userId) => {
-        if (!eventStore.ready) throw new Error("Database not ready");
-        const result = await eventStore.pool.query('SELECT gift_excluded FROM listeners WHERE user_id = $1', [userId]);
-        return result.rows[0]?.gift_excluded === true;
-      });
+      alert = await createGiftExclusionAlert(gift, userId => lookupGiftExclusion(eventStore, userId));
       slotExcluded = Boolean(alert);
     } catch (error) {
       console.warn("Gift exclusion check failed:", error.message);
