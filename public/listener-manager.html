@@ -89,6 +89,17 @@
         <p>ランクは直近90日：コメント10件以上、かつ対象ギフト100コイン以上。1個10コイン以下のギフトは除外します。配点はギフト60・コメント20・いいね5・来訪5・参加度10。条件未達は「ランクなし」。S〜Dの割合は対象者のみで計算します。更新するには「90日ランク順」で検索してください。問題コメントの自動減点は未導入です。</p>
         <div class="section-head ranking-refresh"><p id="rankingStatus" role="status" aria-live="polite">ランク集計を確認中…</p><button id="refreshRanking" type="button">ランクを再計算</button></div>
 
+        <details id="reservedPanel" class="screenshot-records-panel">
+          <summary><h2>要注意IDの事前登録</h2></summary>
+          <div class="screenshot-records-body">
+            <form id="reservedForm" class="top-actions">
+              <label>配信者ID<input id="reservedScope" value="mentalist_k" required></label>
+              <label>要注意のTikTok ID<input id="reservedId" placeholder="@ユーザー名" autocomplete="off" required></label>
+              <button type="submit">登録</button>
+            </form>
+            <p id="reservedStatus" role="status"></p><ul id="reservedList" class="screenshot-records-list"></ul>
+          </div>
+        </details>
         <details id="screenshotRecordsPanel" class="screenshot-records-panel" aria-labelledby="screenshotRecordsHeading">
           <summary><h2 id="screenshotRecordsHeading">スクショ記録IDの管理</h2></summary>
           <div class="screenshot-records-body">
@@ -145,6 +156,6 @@
       <button id="detailClose" class="detail-close" type="button" aria-label="閉じる">×</button>
       <div id="detailContent"></div>
     </aside>
-    <script src="/listener-manager.js?v=20261116-search2" type="module"></script>
+    <script src="/listener-manager.js?v=20261202-reserved" type="module"></script>
   </body>
 </html>

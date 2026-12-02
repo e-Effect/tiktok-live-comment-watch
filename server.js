@@ -21,7 +21,7 @@ import { LiveAiAssist, isAiMode } from './lib/live-ai-assist.js';
 import { dailyGiftRewards, rewardStreams, updateGiftReward, RewardError } from "./lib/gift-rewards.js";
 import { AttentionAlerts } from "./lib/attention-alerts.js";
 import { WelcomeAlerts } from "./lib/welcome-alerts.js";
-import {ScreenshotWatch,listScreenshotRecords,addScreenshotRecords,toggleScreenshotRecord} from './lib/screenshot-records.js';
+import {ScreenshotWatch,listScreenshotRecords,addScreenshotRecords,toggleScreenshotRecord,recordHandle} from './lib/screenshot-records.js';
 import { parseBirthdayComment, validBirthday, birthdayLabel, japanCalendarDay } from "./lib/birthday.js";
 import { createGiftExclusionAlert, isExcludedPerformanceGift, lookupGiftExclusion } from "./lib/gift-exclusion.js";
 import { avatarUrlFromUser } from "./lib/avatar-url.js";
@@ -93,6 +93,16 @@ const eventStore = new EventStore({
 });
 const runAvatarCacheWork = createAvatarWorkCache();
 const attentionAlerts = new AttentionAlerts();
+let reservationRevision=0;
+let attentionReservationsLoaded=false;
+async function loadAttentionReservations() {
+  const revision=reservationRevision;
+  const {rows}=await eventStore.pool.query("SELECT scope,handle FROM attention_reserved_handles");
+  if(revision===reservationRevision) {
+    attentionAlerts.handles=new Set(rows.map(row=>row.scope+":"+row.handle));
+    attentionReservationsLoaded=true;
+  }
+}
 const welcomeAlerts = new WelcomeAlerts();
 const screenshotWatch = new ScreenshotWatch();
 const previousCommentNote = createPreviousNoteService();
@@ -578,7 +588,8 @@ class LiveSession extends EventEmitter {
         if (screenshot) this.broadcast('screenshot_alert',{alert:screenshot});
       }
       const attentionScope=this.roomId?`room:${this.username.toLowerCase()}:${this.roomId}`:this.id;
-      const alert = attentionAlerts.accept(this.id, person, at, undefined, attentionScope);
+      const alert = attentionAlerts.accept(this.id, person, at, undefined, attentionScope,
+        this.currentEventSource() === "initial" ? "" : this.username);
       if (alert) this.broadcast("attention_alert", { alert });
       const welcome = this.currentEventSource() !== "initial" ? welcomeAlerts.accept(this.id, person, at) : null;
       if (welcome) this.broadcast("welcome_alert", { alert: welcome });
@@ -2726,6 +2737,25 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  if (url.pathname === '/api/attention-reservations') {
+    if (!requireListenerAdmin(request,response)) return;
+    try {
+      if(!eventStore.ready) throw new Error("not ready");
+      const scope=normalizeTikTokUsername(url.searchParams.get("username")||"").toLowerCase();
+      if(!isValidUsername(scope)){sendJson(response,400,{error:"配信者IDを指定してください"});return;}
+      if(request.method==="POST" || request.method==="DELETE"){
+        const handle=recordHandle((await readBody(request)).id);
+        const add=request.method==="POST";
+        await eventStore.pool.query(add?"INSERT INTO attention_reserved_handles(scope,handle) VALUES ($1,$2) ON CONFLICT DO NOTHING":"DELETE FROM attention_reserved_handles WHERE scope=$1 AND handle=$2",[scope,handle]);
+        reservationRevision++;
+        if(add) attentionAlerts.handles.add(scope+":"+handle);
+        else attentionAlerts.handles.delete(scope+":"+handle);
+      } else if(request.method!=="GET"){sendJson(response,405,{error:"Method not allowed"});return;}
+      const {rows}=await eventStore.pool.query("SELECT handle FROM attention_reserved_handles WHERE scope=$1 ORDER BY handle",[scope]);
+      sendJson(response,200,{items:rows.map(row=>row.handle)});
+    } catch(error){sendJson(response,error.status||503,{error:error.status?error.message:"要注意IDを読み書きできませんでした。一覧を再確認してください。"});}
+    return;
+  }
   if (url.pathname === '/api/screenshot-records') {
     if (!requireListenerAdmin(request,response)) return;
     try {
@@ -3428,6 +3458,7 @@ const server = createServer(async (request, response) => {
 });
 
 await eventStore.init();
+if(eventStore.ready) await loadAttentionReservations().catch(()=>{});
 
 const refreshNoonRank = dailyRank(eventStore, "mentalist_k");
 function tickNoonRank() {
@@ -3529,6 +3560,7 @@ async function maintainDatabaseConnection() {
     if (!ready) return false;
     // Auxiliary flags must not hold up durable inbox recovery.
     void refreshAttentionIds().catch(() => {});
+    if(!wasReady || !attentionReservationsLoaded) void loadAttentionReservations().catch(()=>{});
     void refreshScreenshotWatch().catch(()=>{});
     if (!wasReady && (EXTERNAL_COLLECTOR_ENABLED || providerInfo.paidApiReady)) {
       await restorePersistentSessions();

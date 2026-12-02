@@ -20,6 +20,30 @@ const historyDateTime = new Intl.DateTimeFormat("ja-JP", { year:"numeric", month
 const rankingStatus = setupRankingStatus({button:el.refreshRanking,status:el.rankingStatus,api,username:cleanUsername,
   onComplete:()=>refreshListeners()});
 const listenerCount = setupListenerCount({api});
+let reservedRequest=0;
+async function reservedIds(method="GET",id="") {
+  const request=++reservedRequest, scope=el.reservedScope.value.trim();
+  el.reservedStatus.textContent="確認中…";
+  el.reservedList.replaceChildren();
+  try {
+    const response=await api("/api/attention-reservations?username="+encodeURIComponent(scope),
+      method==="GET"?{}:{method,headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+    const result=await response.json();
+    if(request!==reservedRequest || el.reservedScope.value.trim()!==scope)return;
+    if(!response.ok)throw Error(result.error||"台帳にログインしてください");
+    for(const handle of result.items){
+      const li=document.createElement("li"), button=document.createElement("button");
+      button.type="button";button.textContent="解除";
+      button.onclick=()=>{if(confirm("@"+handle+" の要注意事前登録を解除しますか？"))reservedIds("DELETE",handle);};
+      li.append("@"+handle+" ",button);el.reservedList.append(li);
+    }
+    if(method==="POST")el.reservedId.value="";
+    el.reservedStatus.textContent=(method==="POST"?"登録しました。":method==="DELETE"?"解除しました。":"")+"登録 "+result.items.length+" 件";
+  } catch(error){if(request===reservedRequest)el.reservedStatus.textContent=error.message;}
+}
+el.reservedPanel.addEventListener("toggle",()=>{if(el.reservedPanel.open)reservedIds();});
+el.reservedScope.addEventListener("change",()=>reservedIds());
+el.reservedForm.addEventListener("submit",event=>{event.preventDefault();reservedIds("POST",el.reservedId.value.trim());});
 const screenshotPanel = setupScreenshotRecords({root:el.screenshotRecordsPanel,getUsername:()=>cleanUsername()||el.screenshotScope.value});
 el.streamUsername.addEventListener('change',()=>{if(state.key)screenshotPanel.setScope();});
 el.streamUsername.addEventListener('change',()=>rankingStatus.refresh());
