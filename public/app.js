@@ -531,6 +531,7 @@ function openEventStream(sessionId) {
   });
   source.onerror = () => {
     source.close();
+    if (eventSources.get(sessionId) !== source) return;
     eventSources.delete(sessionId);
     eventStreamActivity.delete(sessionId);
     const session = sessions.get(sessionId);
@@ -542,25 +543,33 @@ function openEventStream(sessionId) {
   };
 }
 
-function scheduleReconnect() {
+function scheduleReconnect(delay = 1500) {
   if (reconnectTimer) return;
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
     reconnectActiveSessions();
-  }, 5000);
+  }, Math.max(delay, readRateLimitCooldown().until - Date.now()));
 }
 
 async function reconnectActiveSessions() {
-  if (readRateLimitCooldown().active) return;
+  if (readRateLimitCooldown().active) {
+    scheduleReconnect();
+    return;
+  }
   if (!sessions.size) {
     await restoreSavedSessions();
     return;
   }
 
   await Promise.all([...sessions.keys()].map(async (sessionId) => {
+    if (eventSources.has(sessionId) || !shouldKeepSessionConnected(sessions.get(sessionId)?.snapshot)) return;
     try {
       const snapshotVersion = snapshotGuard.capture(sessionId);
-      const response = await fetch(`/api/session/${sessionId}/snapshot`, { cache: "no-store" });
+      const response = await fetch(`/api/session/${sessionId}/snapshot`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+      if (response.status === 404 || response.status === 410) {
+        if (selectedSessionId === sessionId) setStatus("disconnected", "セッションが終了しました。再度接続してください。", "終了");
+        return;
+      }
       if (!response.ok) throw new Error("セッション切れ");
       const snapshot = await response.json();
       if (snapshotGuard.isCurrent(sessionId, snapshotVersion)) renderSnapshot(snapshot);
@@ -568,6 +577,8 @@ async function reconnectActiveSessions() {
         openEventStream(sessionId);
       }
     } catch {
+      if (!sessions.has(sessionId) || eventSources.has(sessionId)) return;
+      scheduleReconnect(8000);
       if (selectedSessionId === sessionId) {
         setStatus("connecting", "復帰待ちです。サーバーが起動中の場合は少し待ってください。", "復帰待ち");
       }

@@ -2516,7 +2516,15 @@ async function ingestCollectorBatch(body) {
   }
   session.lastCollectorAt=Date.now();session.lastCollectorHeartbeatAt=session.lastCollectorAt;
   if(!accepted&&body.heartbeat)session.broadcastSummary('note PCのTikFinityコレクターから待機信号を受信しました。');
-  for(const touched of touchedSessions)touched.persistSession();
+  for (const touched of touchedSessions) {
+    const stateKey = JSON.stringify([touched.roomId, touched.status, touched.stoppedAt]);
+    const now = Date.now();
+    if (touched.lastCollectorStateKey !== stateKey || now - touched.lastCollectorStateSaveAt >= 15000) {
+      touched.lastCollectorStateKey = stateKey;
+      touched.lastCollectorStateSaveAt = now;
+      touched.persistSession();
+    }
+  }
   const durable = incoming.length === 0 || await session.awaitCollectorDurability();
   const othersDurable=await Promise.all([...touchedSessions].filter(touched=>touched!==session).map(touched=>touched.awaitCollectorDurability()));
   return {ok:true,durable:durable&&othersDurable.every(Boolean),sessionId:session.id,preview:!session.recordingEnabled,status:session.status,accepted,dropped,
@@ -2653,7 +2661,7 @@ const server = createServer(async (request, response) => {
       if (EXTERNAL_COLLECTOR_ENABLED && !preview && (!existing || session.mode !== "collector" || !session.collectorBridge)) {
         prepareCollectorSession(session);
       }
-      if (session.recordingEnabled) await eventStore.saveSession(session);
+      if (session.recordingEnabled && !existing) await eventStore.saveSession(session);
       sendJson(response, existing ? 200 : 201, { id: session.id, preview: !session.recordingEnabled });
       if (!EXTERNAL_COLLECTOR_ENABLED && !preview) session.start();
     } catch (error) {
