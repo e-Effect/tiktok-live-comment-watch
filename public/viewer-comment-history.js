@@ -3,7 +3,7 @@ import {formatObservedWatchTime} from './listener-history-format.js?v=20261110-w
 const commentHistoryLimit=30;
 
 export function historyUrl(userId,username) {
-  return `/api/listeners/${encodeURIComponent(userId)}/history?${new URLSearchParams({kind:'comments',limit:String(commentHistoryLimit),includeVisits:'1',includeAnswers:'1',username})}`;
+  return `/api/listeners/${encodeURIComponent(userId)}/history?${new URLSearchParams({kind:'comments',limit:String(commentHistoryLimit),includeVisits:'1',includeAnswers:'1',flags:'1',username})}`;
 }
 
 export function tiktokProfileUrl(uniqueId) {
@@ -53,7 +53,35 @@ export function setupCommentHistory(list,getContext) {
     } catch {if(ticket===revision&&dialog.open)text.textContent='現在、要約を表示できません。';}
   }
   let target=null,controller=null,revision=0;
-  const cancel=()=>{revision++;controller?.abort();controller=null;};
+  const flags=document.getElementById('viewerFlags'), flagStatus=document.getElementById('viewerFlagStatus');
+  const controls={goodImpression:document.getElementById('viewerGood'),needsAttention:document.getElementById('viewerAttention')};
+  function showFlags(values) {
+    flags.hidden=false;
+    flagStatus.textContent=values?'':'台帳の印を取得できません。再取得してください。';
+    for(const [field,input] of Object.entries(controls)){
+      input.checked=values?.[field]===true;
+      input.disabled=!values;
+    }
+  }
+  for(const [field,input] of Object.entries(controls)) input.addEventListener('change',async()=>{
+    if(flags.hidden||input.disabled||!target||!dialog.open)return;
+    const ticket=revision,value=input.checked,userId=target.userId;
+    for(const control of Object.values(controls))control.disabled=true;
+    flagStatus.textContent='保存中…';
+    try {
+      const response=await fetch('/api/listeners/'+encodeURIComponent(userId),{method:'PATCH',
+        headers:{Authorization:'Bearer '+localStorage.getItem(storageKey),'Content-Type':'application/json'},
+        body:JSON.stringify({[field]:value})});
+      if(!response.ok)throw Error();
+      const updated=await response.json();
+      if(ticket!==revision||!dialog.open)return;
+      showFlags(updated);flagStatus.textContent='保存済み';
+    }catch{
+      if(ticket!==revision||!dialog.open)return;
+      input.checked=!value;flagStatus.textContent='保存を確認できません。再取得してください。';
+    }
+  });
+  const cancel=()=>{revision++;controller?.abort();controller=null;flags.hidden=true;};
   const clearVisits=()=>{visits.hidden=true;visitStatus.textContent='';visitResults.replaceChildren();};
   function showVisits(items) {
     visits.hidden=false;
@@ -109,6 +137,7 @@ export function setupCommentHistory(list,getContext) {
       const data=await response.json();
       if(ticket!==revision || !dialog.open)return;
       localStorage.setItem(storageKey,key);keyInput.value='';
+      showFlags(data.flags);
       showVisits(data.recentVisits);
       showAnswers(data.performanceAnswers);
       void loadTopic(key,ticket,controller.signal);

@@ -53,6 +53,24 @@ function harness(t,fetcher,sessionId) {
  return {nodes,roots,row,select:v=>selection=v,preview:v=>preview=v};
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
+test('quick flags load existing marks and patch only the selected field',async t=>{
+ const writes=[];
+ const h=harness(t,async(url,opts)=>{
+   if(opts.method==='PATCH'){
+     assert.equal(url,'/api/listeners/test');assert.equal(opts.headers.Authorization,'Bearer test-key');
+     writes.push(JSON.parse(opts.body));return {ok:true,json:async()=>({goodImpression:true,needsAttention:true})};
+   }
+   return {ok:true,json:async()=>({items:[],flags:{goodImpression:true,needsAttention:false}})};
+ });
+ h.roots[0].handlers.click({target:h.row('test','test')});await tick();
+ assert.equal(h.nodes.get('viewerGood').checked,true);
+ const control=h.nodes.get('viewerAttention');assert.equal(control.checked,false);
+ control.checked=true;await control.handlers.change();
+ assert.deepEqual(writes,[{needsAttention:true}]);assert.equal(control.disabled,false);
+ assert.equal(h.nodes.get('viewerFlagStatus').textContent,'保存済み');
+ h.preview(true);h.roots[0].handlers.click({target:h.row('preview','test')});
+ assert.equal(h.nodes.get('viewerFlags').hidden,true);
+});
 test('performance answers appear separately with JST date and clear on the next listener',async t=>{
  const h=harness(t,async url=>({ok:true,json:async()=>({items:[],performanceAnswers:url.includes('/one/history')
    ?[{at:'2026-10-25T20:05:00Z',summary:'年上で優しい人'}]:[]})}));

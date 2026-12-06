@@ -3270,14 +3270,16 @@ const server = createServer(async (request, response) => {
       const kind=url.searchParams.get("kind")==="visits"?"visits":"comments";
       const withVisits=kind==="comments"&&url.searchParams.get("includeVisits")==="1";
       const withAnswers=withVisits && username && url.searchParams.get("includeAnswers")==="1";
-      const [history,recentVisits,performanceAnswers]=await Promise.all([
+      const [history,recentVisits,performanceAnswers,flags]=await Promise.all([
         eventStore.listenerHistory(userId,{username,kind,
           limit:withVisits?30:Number(url.searchParams.get("limit")||200),
           offset:withVisits?0:Number(url.searchParams.get("offset")||0)}),
         withVisits?eventStore.recentListenerVisits(userId,username).catch(()=>null):undefined,
         withAnswers?listAnswers(eventStore.pool,username,userId).catch(()=>null):undefined,
+        withVisits && url.searchParams.get("flags")==="1" && eventStore.ready
+          ?eventStore.pool.query('SELECT good_impression AS "goodImpression", needs_attention AS "needsAttention" FROM listeners WHERE user_id=$1',[userId]).then(r=>r.rows[0]||null).catch(()=>null):undefined,
       ]);
-      sendJson(response,200,withVisits?{...history,recentVisits,performanceAnswers}:history);
+      sendJson(response,200,withVisits?{...history,recentVisits,performanceAnswers,flags}:history);
     } catch (error) {
       sendJson(response, 500, { error: shortError(error) });
     }
