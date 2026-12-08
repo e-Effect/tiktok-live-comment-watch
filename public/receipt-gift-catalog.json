@@ -77,6 +77,13 @@
     "lastSeen": "2026-08-09 02:08:08"
   },
   {
+    "id": 1483482,
+    "name": "エニグマの仮面",
+    "coins": 1,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/f5657e4c3b38600c3302f67765230a12.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 19439,
     "name": "オールディーズ",
     "coins": 1,
@@ -84,10 +91,24 @@
     "lastSeen": "2026-08-09 02:08:06"
   },
   {
+    "id": 1483533,
+    "name": "ガーディアンの角",
+    "coins": 1,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/a2dac663648ac3a82ced4f40228d1499.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 1296800,
     "name": "かぼちゃとおばけ",
     "coins": 1,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/f8a93a89c7bda1031918ff6c10c57a94.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 5612,
+    "name": "キャンディケイン",
+    "coins": 1,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/1fa0a4ed666304c78a46de200b85c84b~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -109,6 +130,13 @@
     "name": "コミュニティハート",
     "coins": 1,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/dad7a63955f98891958e37071bb067f3.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1562236,
+    "name": "サンタハート",
+    "coins": 1,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/3403ea4724a4371e0cf68ecb1b4f283f.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -207,6 +235,13 @@
     "name": "ミルワスのビート",
     "coins": 1,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/afb61610b91baf60487c427d96fbecf4.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1530137,
+    "name": "もみじちゃん",
+    "coins": 1,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/c0734cf5de588ed6519f9ff87a50b629.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -329,6 +364,13 @@
     "lastSeen": ""
   },
   {
+    "id": 1534133,
+    "name": "雪のハート",
+    "coins": 1,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/39c394d27c1d563d13219288341d18d3.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 15232,
     "name": "素晴らしい",
     "coins": 1,
@@ -341,6 +383,13 @@
     "coins": 1,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/fc549cf1bc61f9c8a1c97ebab68dced7.png~tplv-obj.webp",
     "lastSeen": "2026-08-24 02:42:58"
+  },
+  {
+    "id": 82279,
+    "name": "天才メンタル",
+    "coins": 1,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/saliency_seg_1774413611482_0.3b1fca59b6ee6f818d850356d3b0c4e1.png~tplv-obj.webp",
+    "lastSeen": ""
   },
   {
     "id": 10716,
@@ -413,10 +462,24 @@
     "lastSeen": "2026-08-09 02:08:19"
   },
   {
+    "id": 1544499,
+    "name": "サウスコーストのバイブス",
+    "coins": 5,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/5bb6bb81c144b834f799552e926e9c2e.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 105781,
     "name": "サッカー",
     "coins": 5,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/74a30ed3492d3e7d317efe7e10c3ba51.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 14610,
+    "name": "スターライト",
+    "coins": 5,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/3b7e12fca3911a4bb65b699b8b0ffb8f.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -532,6 +595,13 @@
     "lastSeen": ""
   },
   {
+    "id": 1564399,
+    "name": "Pan de Muerto",
+    "coins": 10,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/162b9af6969a19b878f10c2fa5e6e63b.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 1487485,
     "name": "PKスタート",
     "coins": 10,
@@ -635,6 +705,13 @@
     "coins": 10,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/eb77ead5c3abb6da6034d3cf6cfeb438~tplv-obj.webp",
     "lastSeen": "2026-08-24 03:47:19"
+  },
+  {
+    "id": 1530138,
+    "name": "泣くバナナ",
+    "coins": 10,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/ce6eb4f0640e77e0cd414d7b107e3543.png~tplv-obj.webp",
+    "lastSeen": ""
   },
   {
     "id": 1499231,
@@ -742,6 +819,13 @@
     "lastSeen": ""
   },
   {
+    "id": 17987,
+    "name": "チアポンポン",
+    "coins": 20,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/06cd0eb37b60ee9a9aa0838fe17dab08.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 1473091,
     "name": "ノーコメント",
     "coins": 20,
@@ -798,6 +882,13 @@
     "lastSeen": ""
   },
   {
+    "id": 13978,
+    "name": "いちごチョコ",
+    "coins": 30,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/1d3420caa4178566122f5a34560c4783.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 1354583,
     "name": "エナジードロップ",
     "coins": 30,
@@ -824,6 +915,13 @@
     "coins": 30,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/4e7ad6bdf0a1d860c538f38026d4e812~tplv-obj.webp",
     "lastSeen": "2026-08-24 02:25:54"
+  },
+  {
+    "id": 1453151,
+    "name": "ポーンの挑戦",
+    "coins": 30,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/856ae0af9921a0237d4582f71cf594a6.png~tplv-obj.webp",
+    "lastSeen": ""
   },
   {
     "id": 1213441,
@@ -1085,6 +1183,13 @@
     "lastSeen": ""
   },
   {
+    "id": 1544497,
+    "name": "Wanted Stars",
+    "coins": 100,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/dbde38f1ff3a480b93cfbf0f2b4a8be7.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 5585,
     "name": "クラッカー",
     "coins": 100,
@@ -1109,7 +1214,7 @@
     "id": 1499232,
     "name": "スターの殿堂",
     "coins": 100,
-    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/dea0611c2bdf68c6ae8e6fd6397aaeab.png~tplv-obj.webp",
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/aa5387c584b71ec909176fa6d34be91c.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -1470,6 +1575,13 @@
     "lastSeen": ""
   },
   {
+    "id": 1370392,
+    "name": "ふわふわのブランコ",
+    "coins": 199,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/226f667525557710e0de32c05b34a967.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 133120,
     "name": "マイクを握ろう",
     "coins": 199,
@@ -1565,6 +1677,13 @@
     "name": "歯車",
     "coins": 199,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/635b7e8a818b963f387f27cbd138baf8.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 11539,
+    "name": "柴犬",
+    "coins": 199,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/d2c9e50efa3b9ff1ed31c96440a9d3a1.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -1799,6 +1918,13 @@
     "lastSeen": ""
   },
   {
+    "id": 1534132,
+    "name": "雪だるまペンギン",
+    "coins": 249,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/8c39787f1583699c1c31c7300cd575f9.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 54566,
     "name": "雪の花",
     "coins": 249,
@@ -1953,6 +2079,13 @@
     "lastSeen": ""
   },
   {
+    "id": 1517059,
+    "name": "ディスコシルクハット",
+    "coins": 299,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/9868675adce1a1f66e995a28597e64be.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 985702,
     "name": "トロピカル仮面",
     "coins": 299,
@@ -2069,6 +2202,13 @@
     "name": "音楽の友",
     "coins": 299,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/789d404702b42340359a4b5ea9366dbb.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1473072,
+    "name": "歌う寿司",
+    "coins": 299,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/701d6b1943d8cd262560895c3c80dcbd.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -2366,10 +2506,10 @@
     "lastSeen": ""
   },
   {
-    "id": 14214,
-    "name": " 蝶が踊る ",
-    "coins": 399,
-    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/754effcbfbc5c6708c32552ab780e14b.png~tplv-obj.webp",
+    "id": 17715,
+    "name": "レッツシング",
+    "coins": 398,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/026f5b45d1a8f0d82143ad1079b7cbbd.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -2377,6 +2517,13 @@
     "name": "DJセット",
     "coins": 399,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/3798f7dd8de451efca9f0c357a591177.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1453012,
+    "name": "イチゴの被り物",
+    "coins": 399,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/8d7147facf7e3d69963ff3694a868c9f.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -2394,10 +2541,24 @@
     "lastSeen": ""
   },
   {
+    "id": 1483490,
+    "name": "エニグマの紋章",
+    "coins": 399,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/95e1c538ffdfa4359c34bfa0f143d0ca.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 437599,
     "name": "オーロラグルーヴ",
     "coins": 399,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/c4f86eba5aa4db031fb8aa88a4d9581f.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1483534,
+    "name": "ガーディアンの紋章",
+    "coins": 399,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/0421c36b4809bca467cb967904aa45cb.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -2426,6 +2587,13 @@
     "name": "シンクロして歌う",
     "coins": 399,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/4a8c1a5dd3f2bc5157b25065ad8ba628.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1501082,
+    "name": "スプリングセレナーデ",
+    "coins": 399,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/9dac59fe6cd9e68321f82bd504b98eed.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -2639,10 +2807,24 @@
     "lastSeen": ""
   },
   {
+    "id": 14214,
+    "name": "蝶が踊る",
+    "coins": 399,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/754effcbfbc5c6708c32552ab780e14b.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 9825,
     "name": "魔法のリズム",
     "coins": 399,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/00f1882035fcf9407e4b1955f0b4c48b.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1473070,
+    "name": "夢見る子羊",
+    "coins": 399,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/0e398b8a4b95f9874a55e639e206f982.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -2695,6 +2877,13 @@
     "lastSeen": ""
   },
   {
+    "id": 15352,
+    "name": "たんぽぽ占い",
+    "coins": 400,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/6b9815d3bd44174ab262f2d66ff514cb.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 18229,
     "name": "トナカイのミルク",
     "coins": 400,
@@ -2723,6 +2912,13 @@
     "lastSeen": "2026-08-22 04:41:09"
   },
   {
+    "id": 1473069,
+    "name": "ピンと花",
+    "coins": 400,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/47dfffb93423173218d71c86faac5c09.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 437669,
     "name": "ポップなオウム",
     "coins": 400,
@@ -2742,6 +2938,13 @@
     "coins": 400,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/d078c71be3f27bac1cbb9e2c8a5ab945.png~tplv-obj.webp",
     "lastSeen": "2026-08-05 03:04:00"
+  },
+  {
+    "id": 1517061,
+    "name": "ミュージックスプレー",
+    "coins": 400,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/873b8f20e9ec2ca4a7df34d90a6131f4.png~tplv-obj.webp",
+    "lastSeen": ""
   },
   {
     "id": 1473066,
@@ -2968,6 +3171,13 @@
     "lastSeen": ""
   },
   {
+    "id": 1370385,
+    "name": "ディスコハット",
+    "coins": 450,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/02a92299bbe1b1215efa0c260f6d39a2.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 57595,
     "name": "ナマケモノのちら見",
     "coins": 450,
@@ -3029,6 +3239,14 @@
     "coins": 450,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/0be8fcd307c249a9051dcc4e9dc51507.png~tplv-obj.webp",
     "lastSeen": ""
+  },
+  {
+    "id": 14753,
+    "name": "Magic Potion",
+    "coins": 499,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/e055625e9239df7e833702c768e033d2.png~tplv-obj.webp",
+    "lastSeen": "",
+    "legacy": true
   },
   {
     "id": 1428884,
@@ -3132,7 +3350,7 @@
     "id": 131887,
     "name": "Matchマスター",
     "coins": 500,
-    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/a98343930fc478c09c754f15a4283cf3.png~tplv-obj.webp",
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/4f2eb52469e99f0eac4d2fc63fb59938.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -3160,7 +3378,7 @@
     "id": 118928,
     "name": "あなたの音楽に夢中",
     "coins": 500,
-    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/ffe854cffcb95add06113d3ef51fac0a.png~tplv-obj.webp",
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/cc2fe165b4365bda331c47f0fd212acd.png~tplv-obj.webp",
     "lastSeen": "2026-08-09 01:48:52"
   },
   {
@@ -3283,6 +3501,20 @@
     "lastSeen": ""
   },
   {
+    "id": 1487248,
+    "name": "パンクモヒカン",
+    "coins": 500,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/7b01d3e05b8bab4a3ae42d2a9acb0f6b.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 16595,
+    "name": "プリンス",
+    "coins": 500,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/ea1fc9cb68514ec3c844179c6f09e8de.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 59882,
     "name": "ヘッドギア",
     "coins": 500,
@@ -3346,6 +3578,20 @@
     "lastSeen": ""
   },
   {
+    "id": 1544496,
+    "name": "ライフガードのコーギー",
+    "coins": 500,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/fea2d823227dffa0d61c59fbce9d696d.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1453150,
+    "name": "ルークの進撃",
+    "coins": 500,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/5fb24e6896e83706b66623adccce9b8a.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 15064,
     "name": "レーシングヘルメット",
     "coins": 500,
@@ -3357,6 +3603,13 @@
     "name": "黄金の旋律",
     "coins": 500,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/bb674c5063d6f810005fcf444af55d53.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 16120,
+    "name": "金魚すくい",
+    "coins": 500,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/50ebe44e92843273e0e212d26ce34fef.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -3399,6 +3652,13 @@
     "name": "青の鎧",
     "coins": 500,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/b2a69d410f4c8ab19ff1ee1092ecce82.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1534131,
+    "name": "雪とアザラシ",
+    "coins": 500,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/70dc451f29a9206f593c314a04b3820f.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -3500,6 +3760,13 @@
     "lastSeen": ""
   },
   {
+    "id": 13009,
+    "name": "冬のプレゼント",
+    "coins": 550,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/c6284a8f9968f2dfba8ac02c818fdfa3.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 62487,
     "name": "LIVE Cupカード",
     "coins": 599,
@@ -3591,6 +3858,20 @@
     "lastSeen": ""
   },
   {
+    "id": 1530141,
+    "name": "カレーな食卓",
+    "coins": 800,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/7e69981a896758d2335fbc6ad1e37f3d.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 9772,
+    "name": "クリスマスツリー",
+    "coins": 800,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/bfb649271a49fab39cb548c499090997.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 118817,
     "name": "最高のピアニスト",
     "coins": 800,
@@ -3651,6 +3932,13 @@
     "name": "グランドショー",
     "coins": 999,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/f77726227c37e46cd608ca76ef5b8bbb.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 158557,
+    "name": "スーパーパンダ",
+    "coins": 999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/17dd09a837c4f4090a81caf53d5ea75b.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -4060,6 +4348,13 @@
     "lastSeen": ""
   },
   {
+    "id": 16282,
+    "name": "覇王ハンマー",
+    "coins": 1500,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/5b95101816bc9f61f65bd265641ef4d6.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 10668,
     "name": "未来との遭遇",
     "coins": 1500,
@@ -4172,6 +4467,13 @@
     "lastSeen": ""
   },
   {
+    "id": 16917,
+    "name": "お祭りたぬきくり",
+    "coins": 1999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/b317a3e04d7a9c2868ba63b5bd80caa7.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 6862,
     "name": "クーパー、飛んで帰る",
     "coins": 1999,
@@ -4197,6 +4499,13 @@
     "name": "ローズバスカー",
     "coins": 1999,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/ab6977a83ab7d4d65494ffa05fae872b.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1530142,
+    "name": "温泉のカピバラ",
+    "coins": 1999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/38115f6e72f37b7cbfa3969c5d018f01.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -4284,6 +4593,13 @@
     "lastSeen": ""
   },
   {
+    "id": 18258,
+    "name": "サンタの家",
+    "coins": 2200,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/225155bbff60d5c5ec9f7fb100612542.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 1479226,
     "name": "不気味なロック",
     "coins": 2200,
@@ -4323,6 +4639,13 @@
     "name": "アニマルバンド",
     "coins": 2500,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/60d8c4148c9cd0c268e570741ccf4150.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1485598,
+    "name": "プールDJ",
+    "coins": 2500,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/3bdcabd70df338b381d9d048db5e0690.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -4399,7 +4722,7 @@
     "id": 131894,
     "name": "Matchマニアック",
     "coins": 2999,
-    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/c047a4e7e21631260f1d0ae9f820a7c4.png~tplv-obj.webp",
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/3ca48f85e9c57ba36a8734fb7ad2b679.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -4456,6 +4779,13 @@
     "name": "レベルアップのスポットライト",
     "coins": 2999,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/9a87567b4bb63b175f146745af412bb5.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1534130,
+    "name": "雪とオオヤマネコ",
+    "coins": 2999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/9973780b635ca0338e4cfacc48a56ca3.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -4578,6 +4908,20 @@
     "lastSeen": ""
   },
   {
+    "id": 6099,
+    "name": "メリークリスマス",
+    "coins": 3999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/95ee0b03f6f4725d216b24bd82025225~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1542544,
+    "name": "王者の門",
+    "coins": 3999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/ccf9ba8d90303e5c86bba9e9f7b388fe.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 1322363,
     "name": "コンパクトEV",
     "coins": 4000,
@@ -4648,6 +4992,13 @@
     "lastSeen": ""
   },
   {
+    "id": 1483492,
+    "name": "エニグマの誓い",
+    "coins": 4999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/1f5753ede3914b7292087fd999ada52d.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 105810,
     "name": "ガーディアンの誓い",
     "coins": 4999,
@@ -4673,6 +5024,13 @@
     "name": "セージの冒険",
     "coins": 4999,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/d0676b5d5da1340410ebcccc646b8d3b.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1544053,
+    "name": "メリーDJムース",
+    "coins": 4999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/7da49b39c026c1180435acac5955b304.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -4764,6 +5122,13 @@
     "name": "レオンの紋章マント",
     "coins": 5000,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/385d00992b83a2e8a2ab5d8ec82d9715.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1493154,
+    "name": "レガルフラッシュ",
+    "coins": 5000,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/e9f44f436e824852a7cf7e51a1849afc.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -4865,6 +5230,20 @@
     "lastSeen": ""
   },
   {
+    "id": 13275,
+    "name": "クリスマスツリー",
+    "coins": 5999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/c9630ff8788a92e50b92615daabc353b.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1562237,
+    "name": "サンタ急行",
+    "coins": 5999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/9b2cb57843cd3a063da36f717f4cef6f.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 14659,
     "name": "ハートの絆",
     "coins": 5999,
@@ -4914,6 +5293,13 @@
     "lastSeen": ""
   },
   {
+    "id": 1564424,
+    "name": "ナイトの一閃",
+    "coins": 6000,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/48ecf248d419aa69c04cda375c1fdc55.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 15066,
     "name": "華麗なフィニッシュ",
     "coins": 6000,
@@ -4956,6 +5342,13 @@
     "lastSeen": "2026-08-22 03:05:39"
   },
   {
+    "id": 17989,
+    "name": "栄光の道",
+    "coins": 6600,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/149b8ec691a1b9e5e7dac329e790e150.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 1525608,
     "name": "いらすとやユニバ",
     "coins": 6999,
@@ -4981,6 +5374,13 @@
     "name": "終盤のギターリフの轟音",
     "coins": 6999,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/7470c93329bacdc12366450b6ae44d1b.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1534129,
+    "name": "雪とクマ",
+    "coins": 6999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/602c7f19f06b976a0d44a9f5104ffc5b.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -5040,6 +5440,13 @@
     "lastSeen": "2026-08-01 03:50:50"
   },
   {
+    "id": 1530143,
+    "name": "富士山",
+    "coins": 7999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/5b8c1c964d53d5f63295c559ba3b61b9.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 15048,
     "name": "フウチョウ",
     "coins": 8000,
@@ -5068,6 +5475,13 @@
     "lastSeen": ""
   },
   {
+    "id": 1562238,
+    "name": "サンタの町",
+    "coins": 9999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/1f8f98902b610c6e1b663856eaddd376.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 1402980,
     "name": "指名手配だ！",
     "coins": 9999,
@@ -5089,6 +5503,20 @@
     "lastSeen": ""
   },
   {
+    "id": 7481,
+    "name": "ライトオン",
+    "coins": 10000,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/fa4ee5f5dc708f0921441f55d1bcb22c~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1493155,
+    "name": "レガルドアタック",
+    "coins": 10000,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/ecf17b1d76a18c69dfffc823f0e8dfa3.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 6149,
     "name": "星から星へ",
     "coins": 10000,
@@ -5100,6 +5528,13 @@
     "name": "夕暮れを背に",
     "coins": 10000,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/df63eee488dc0994f6f5cb2e65f2ae49~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 169261,
+    "name": "グライダー",
+    "coins": 10999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/3ffc0bdadc10954a533cfe0dce44de92.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -5121,13 +5556,6 @@
     "name": "ハヤブサ",
     "coins": 10999,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/1d91543decd90e6905aa134ca01a9a43.png~tplv-obj.webp",
-    "lastSeen": ""
-  },
-  {
-    "id": 169261,
-    "name": "認証済みグライダー",
-    "coins": 10999,
-    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/3ffc0bdadc10954a533cfe0dce44de92.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -5383,10 +5811,31 @@
     "lastSeen": ""
   },
   {
+    "id": 1483494,
+    "name": "エニグマの伝説",
+    "coins": 18000,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/9f599855340938edac88baf979a054ca.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1483535,
+    "name": "ガーディアンの伝説",
+    "coins": 18000,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/eabf300638fcad958ce850d23954b2e8.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 1347187,
     "name": "貝の城",
     "coins": 18000,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/33dc9b33cac816c34d2913e54eddc2bb.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1534128,
+    "name": "雪とトナカイ",
+    "coins": 18000,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/ff9aa2ec0fef8ec041b88de5e549d827.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -5439,6 +5888,13 @@
     "lastSeen": "2026-07-28 23:37:33"
   },
   {
+    "id": 1564425,
+    "name": "チェックメイト",
+    "coins": 20000,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/55671b667799bd8a2a0921a77ddbda66.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 7125,
     "name": "プレミアムロケット",
     "coins": 20000,
@@ -5464,6 +5920,13 @@
     "name": "雪の城",
     "coins": 20000,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/54da8248c6decdb12db4355044c81e69.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 1542546,
+    "name": "TORAOブレイク",
+    "coins": 21000,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/6ecd3add0ca531ef3e6aa71aab838834.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -5579,6 +6042,13 @@
     "lastSeen": "2026-08-19 04:04:05"
   },
   {
+    "id": 1493156,
+    "name": "レガディオストーム",
+    "coins": 29999,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/149b74be2834da80bd2a64b3a2bef31e.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
     "id": 8391,
     "name": "クジラのサム",
     "coins": 30000,
@@ -5604,6 +6074,13 @@
     "name": "ゼウス",
     "coins": 34000,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/01793f9afe15f5037a9dc10435c37c85.png~tplv-obj.webp",
+    "lastSeen": ""
+  },
+  {
+    "id": 16284,
+    "name": "ゼウス",
+    "coins": 34000,
+    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/01793f9afe15f5037a9dc10435c37c85.png~tplv-obj.webp",
     "lastSeen": ""
   },
   {
@@ -5689,13 +6166,5 @@
     "coins": 44999,
     "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/aab1ffd7541d4be2e09dcc42055beecc.png~tplv-obj.webp",
     "lastSeen": ""
-  },
-  {
-    "id": 14753,
-    "name": "Magic Potion",
-    "coins": 499,
-    "imageUrl": "https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/e055625e9239df7e833702c768e033d2.png~tplv-obj.webp",
-    "lastSeen": "",
-    "legacy": true
   }
 ]
