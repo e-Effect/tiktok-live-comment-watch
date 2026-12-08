@@ -1928,6 +1928,12 @@ function readGiftHistoryFilter() {
       localStorage.setItem(GIFT_HISTORY_FILTER_KEY, JSON.stringify(current));
       localStorage.setItem(marker, "1");
     }
+    const festMarker = "tiktok-live-gift-history-fest-dec09";
+    if (!localStorage.getItem(festMarker)) {
+      current.selected = [...new Set([...current.selected, "name:festグラス", "name:festパワー"])];
+      localStorage.setItem(GIFT_HISTORY_FILTER_KEY, JSON.stringify(current));
+      localStorage.setItem(festMarker, "1");
+    }
     return current;
   } catch {
     return cloneGiftHistoryFilter(null);
@@ -2004,6 +2010,8 @@ function rememberSessionGifts(gifts) {
 
 function giftChoiceKey(gift) {
   const normalized = normalizeGiftChoice(gift);
+  if (normalized.id === "1444195") return "name:festグラス";
+  if (normalized.id === "1444198") return "name:festパワー";
   if (normalized.id === "1525611" || normalized.name.normalize("NFKC") === "最初はグー!") return "name:最初はグー！";
   if (normalized.name) return `name:${normalized.name.toLocaleLowerCase("ja-JP")}`;
   return normalized.id ? `id:${normalized.id}` : "";
