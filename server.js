@@ -2805,6 +2805,19 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  if (url.pathname === "/api/listeners/viewer-marks" && request.method === "GET") {
+    if (!requireListenerAdmin(request, response)) return;
+    try {
+      if (!eventStore.ready) throw new Error("not ready");
+      const { rows } = await eventStore.pool.query(
+        'SELECT user_id AS id, good_impression AS good, gift_excluded AS excluded FROM listeners WHERE good_impression OR gift_excluded'
+      );
+      sendJson(response, 200, { items: rows });
+    } catch {
+      sendJson(response, 503, { error: "台帳の印を取得できません。" });
+    }
+    return;
+  }
   if (url.pathname === "/api/listeners/auth") {
     if (!requireListenerAdmin(request, response)) return;
     sendJson(response, 200, { ok: true, database: eventStore.status() });
@@ -3277,7 +3290,7 @@ const server = createServer(async (request, response) => {
         withVisits?eventStore.recentListenerVisits(userId,username).catch(()=>null):undefined,
         withAnswers?listAnswers(eventStore.pool,username,userId).catch(()=>null):undefined,
         withVisits && url.searchParams.get("flags")==="1" && eventStore.ready
-          ?eventStore.pool.query('SELECT good_impression AS "goodImpression", needs_attention AS "needsAttention" FROM listeners WHERE user_id=$1',[userId]).then(r=>r.rows[0]||null).catch(()=>null):undefined,
+          ?eventStore.pool.query('SELECT good_impression AS "goodImpression", needs_attention AS "needsAttention", gift_excluded AS "giftExcluded" FROM listeners WHERE user_id=$1',[userId]).then(r=>r.rows[0]||null).catch(()=>null):undefined,
       ]);
       sendJson(response,200,withVisits?{...history,recentVisits,performanceAnswers,flags}:history);
     } catch (error) {
