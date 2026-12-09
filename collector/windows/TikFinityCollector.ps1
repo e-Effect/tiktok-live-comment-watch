@@ -245,6 +245,16 @@ function Complete-CollectorDelivery {
     catch {
         $script:deliveryFailureCount++
         $delaySeconds = [Math]::Min(60, [Math]::Max(3, [Math]::Pow(2, [Math]::Min(5, $script:deliveryFailureCount - 1)) * 3))
+        # The server is reachable but has not committed this batch. Keep it
+        # locally and check again soon after database recovery.
+        if ($failureKind -eq 'storage' -and $httpStatus -eq 202) {
+            $delaySeconds = [Math]::Min(6, $delaySeconds)
+            if ($response.Headers.RetryAfter -and $null -ne $response.Headers.RetryAfter.Delta) {
+                $retryAfterSeconds = $response.Headers.RetryAfter.Delta.TotalSeconds
+            } elseif ($response.Headers.RetryAfter -and $null -ne $response.Headers.RetryAfter.Date) {
+                $retryAfterSeconds = ($response.Headers.RetryAfter.Date.UtcDateTime - [DateTime]::UtcNow).TotalSeconds
+            }
+        }
         if ($httpStatus -eq 429) { $delaySeconds = [Math]::Min(600, [Math]::Max(120, [Math]::Pow(2, [Math]::Min(3, $script:deliveryFailureCount - 1)) * 120)) }
         $delaySeconds = [Math]::Max($delaySeconds, [Math]::Ceiling($retryAfterSeconds))
         $script:deliveryRetryAt = [DateTime]::UtcNow.AddSeconds($delaySeconds)
