@@ -11,7 +11,7 @@ export function tiktokProfileUrl(uniqueId) {
   return /^[a-zA-Z0-9._]{1,24}$/.test(id) && !/^unknown$/i.test(id) ? `https://www.tiktok.com/@${encodeURIComponent(id)}` : '';
 }
 
-export function setupCommentHistory(list,getContext) {
+export function setupCommentHistory(list,getContext,onMarksChanged=()=>{}) {
   const dialog=document.getElementById('viewerCommentHistory');
   const title=document.getElementById('viewerCommentHistoryTitle');
   const status=document.getElementById('viewerCommentHistoryStatus');
@@ -54,7 +54,7 @@ export function setupCommentHistory(list,getContext) {
   }
   let target=null,controller=null,revision=0;
   const flags=document.getElementById('viewerFlags'), flagStatus=document.getElementById('viewerFlagStatus');
-  const controls={goodImpression:document.getElementById('viewerGood'),needsAttention:document.getElementById('viewerAttention')};
+  const controls={goodImpression:document.getElementById('viewerGood'),needsAttention:document.getElementById('viewerAttention'),giftExcluded:document.getElementById('viewerExcluded')};
   function showFlags(values) {
     flags.hidden=false;
     flagStatus.textContent=values?'':'台帳の印を取得できません。再取得してください。';
@@ -74,6 +74,7 @@ export function setupCommentHistory(list,getContext) {
         body:JSON.stringify({[field]:value})});
       if(!response.ok)throw Error();
       const updated=await response.json();
+      onMarksChanged();
       if(ticket!==revision||!dialog.open)return;
       showFlags(updated);flagStatus.textContent='保存済み';
     }catch{
@@ -136,7 +137,9 @@ export function setupCommentHistory(list,getContext) {
       if(!response.ok)throw Error('履歴を取得できませんでした。「再取得」でお試しください。');
       const data=await response.json();
       if(ticket!==revision || !dialog.open)return;
+      const changedKey=localStorage.getItem(storageKey)!==key;
       localStorage.setItem(storageKey,key);keyInput.value='';
+      if(changedKey)onMarksChanged();
       showFlags(data.flags);
       showVisits(data.recentVisits);
       showAnswers(data.performanceAnswers);

@@ -90,4 +90,22 @@ test('the actual viewer boots and renders live comments with incremental updates
   assert.equal(dom.window.auditViewer.sessions.get('audit').snapshot.comments.length,1);
   assert.equal(dom.window.document.querySelector('#commentCount').textContent,'1');
   assert.equal(dom.window.document.querySelector('[data-panel="shares"]'),null);
+  dom.window.localStorage.setItem('tiktok-listener-admin-key','test');
+  dom.window.fetch=async(url,options)=>{
+    assert.equal(url,'/api/listeners/viewer-marks');
+    assert.equal(options.headers.Authorization,'Bearer test');
+    return {ok:true,json:async()=>({items:[{id:'u',good:true,excluded:true}]})};
+  };
+  await vm.runInContext('refreshLedgerMarks()',dom.getInternalVMContext());
+  const person={userId:'u',nickname:'Listener',at:Date.now(),firstSeenAt:Date.now(),id:'test',giftName:'Test'};
+  dom.window.auditPerson=person;
+  vm.runInContext('renderComments([auditPerson],[]); renderVisitorHistory([auditPerson]); renderGiftHistory([auditPerson]);',dom.getInternalVMContext());
+  for(const selector of ['#commentList','.visitor-row','.gift-card']){
+    const row=dom.window.document.querySelector(selector);
+    assert.equal(row.querySelector('.ledger-good').getAttribute('aria-label'),'いい印象');
+    assert.equal(row.querySelector('.ledger-excluded').textContent,'ギフト対象外');
+  }
+  dom.window.localStorage.removeItem('tiktok-listener-admin-key');
+  await vm.runInContext('refreshLedgerMarks()',dom.getInternalVMContext());
+  assert.equal(dom.window.document.querySelector('.ledger-good,.ledger-excluded'),null);
 });

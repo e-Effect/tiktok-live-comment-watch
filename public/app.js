@@ -1,4 +1,4 @@
-import { setupCommentHistory } from './viewer-comment-history.js?v=20261206-flags';
+import { setupCommentHistory } from './viewer-comment-history.js?v=20261210-marks';
 import { setupCommentSelectionSearch } from './comment-selection-search.js?v=20261014-search1';
 import {createSnapshotGuard, patchCommentRows} from './viewer-updates.js?v=20261024-stability1';
 import {setupScreenshotRecords} from './screenshot-records-panel.js?v=20261029-records1';
@@ -1783,7 +1783,35 @@ function renderMetrics(snapshot) {
   if (visitorCount) visitorCount.textContent = formatNumber(snapshot.viewerStats?.knownJoins || 0);
 }
 
-setupCommentHistory([commentList, visitorHistory, giftHistory],()=>({sessionId:selectedSessionId,username:sessions.get(selectedSessionId)?.username,preview:visitorDemoActive || sessions.get(selectedSessionId)?.preview}));
+setupCommentHistory([commentList, visitorHistory, giftHistory],()=>({sessionId:selectedSessionId,username:sessions.get(selectedSessionId)?.username,preview:visitorDemoActive || sessions.get(selectedSessionId)?.preview}),refreshLedgerMarks);
+let ledgerMarks = new Map(), marksKey = "", marksVersion = 0;
+function repaintLedgerMarks() {
+  const s = sessions.get(selectedSessionId)?.snapshot;
+  if (!s) return;
+  renderComments(s.comments || [], s.shares || []);
+  renderGiftHistory(s.gifts || []);
+  renderVisitorHistory(s.visitors || []);
+}
+async function refreshLedgerMarks() {
+  const key = localStorage.getItem(PREVIEW_ADMIN_KEY) || "";
+  const version = ++marksVersion;
+  if (marksKey !== key) {
+    marksKey = key; ledgerMarks.clear(); repaintLedgerMarks();
+  }
+  if (!key) return;
+  try {
+    const res = await fetch("/api/listeners/viewer-marks", {headers:{Authorization:"Bearer "+key},cache:"no-store",signal:AbortSignal.timeout(8000)});
+    if (!res.ok && res.status !== 401 && res.status !== 403) return;
+    const items = res.ok ? (await res.json()).items : [];
+    if (version !== marksVersion || key !== localStorage.getItem(PREVIEW_ADMIN_KEY)) return;
+    const next = new Map(items.map(x=>[String(x.id),(x.good?1:0)|(x.excluded?2:0)]));
+    if (next.size===ledgerMarks.size && [...next].every(([id,v])=>ledgerMarks.get(id)===v)) return;
+    ledgerMarks=next; repaintLedgerMarks();
+  } catch { /* Leave live comments independent of the ledger connection. */ }
+}
+window.addEventListener("storage",e=>{if(!e.key || e.key===PREVIEW_ADMIN_KEY)refreshLedgerMarks();});
+setInterval(()=>{if(!document.hidden)refreshLedgerMarks();},60000);
+void refreshLedgerMarks();
 
 function renderComments(comments, shares = sessions.get(selectedSessionId)?.snapshot?.shares || []) {
   const context = `${selectedSessionId}:${visitorDemoActive}`;
@@ -1809,7 +1837,7 @@ function commentArticleHtml(comment) {
     <article class="comment ${commentVisitClass(comment)}" ${listenerHistoryAttributes(comment)}>
       <header>
         ${renderEventAvatar(comment)}
-        <span class="name">${renderDecoratedName(comment)}</span>
+        <span class="name">${renderDecoratedName(comment,true)}</span>
         <span class="comment-side">
           ${commentVisitMeta(comment)}
           <span class="time">${formatClock(comment.at)}</span>
@@ -2116,7 +2144,7 @@ function renderGiftHistory(gifts) {
     <article class="comment gift-card ${commentVisitClass(gift)}" ${listenerHistoryAttributes(gift)}>
       <header>
         ${renderEventAvatar(gift)}
-        <span class="name">${renderDecoratedName(gift)}</span>
+        <span class="name">${renderDecoratedName(gift,true)}</span>
       </header>
       <div class="gift-event-body">
         ${renderGiftArtwork(gift)}
@@ -2168,7 +2196,7 @@ function renderVisitorHistory(visitors) {
     return `
       <div class="user-row visitor-row ${historyKnown && (visits === 1 || (visits === 2 && user.quietReturnHighlight === true)) ? "first-visit-row" : ""}" ${listenerHistoryAttributes(user)}>
         ${renderEventAvatar(user)}
-        <span class="name">${renderDecoratedName(user)}</span>
+        <span class="name">${renderDecoratedName(user,!visitorDemoActive)}</span>
         <span class="visit-meta">
           <strong>${visitLabel}</strong>
           <small>${formatClock(user.lastJoinAt || user.firstJoinAt || user.firstSeenAt)}${reentryLabel}</small>
@@ -2242,7 +2270,7 @@ function setStatus(status, message, mode) {
   modeText.textContent = mode;
 }
 
-function renderDecoratedName(user) {
+function renderDecoratedName(user,showLedger=false) {
   const name = escapeHtml(user.nickname || user.userId);
   const rank = /^[SABCD]$/.test(user.contributionRank || "") ? user.contributionRank : "";
   const badge = rank ? `<span class="viewer-rank viewer-rank-${rank.toLowerCase()}" title="直近90日のリスナーランク：${rank}" aria-label="ランク${rank}">${rank}</span>` : "";
@@ -2251,7 +2279,10 @@ function renderDecoratedName(user) {
   const coins = typeof user.coins30d === "number" && Number.isFinite(user.coins30d)
     ? `<span class="viewer-coins" title="直近30日間にこの配信者へ送った合計コイン（少額ギフト含む・保存済み記録）">30日：${formatNumber(user.coins30d)}コイン</span>` : "";
   const recorded=user.screenshotRecorded ? '<span class="screenshot-record-badge">記録ID</span>' : '';
-  return `${heartMeMark(user)}${todayFollowMark(user)}${name}${leagueBadge}${recorded}${badge}${coins}`;
+  const marks=showLedger && !sessions.get(selectedSessionId)?.preview ? ledgerMarks.get(String(user.userId))||0 : 0;
+  const good=marks&1 ? '<span class="ledger-good" role="img" aria-label="いい印象" title="いい印象">★</span>' : '';
+  const excluded=marks&2 ? '<span class="ledger-excluded">ギフト対象外</span>' : '';
+  return `${heartMeMark(user)}${todayFollowMark(user)}${name}${good}${excluded}${leagueBadge}${recorded}${badge}${coins}`;
 }
 
 function renderEventAvatar(user) {
