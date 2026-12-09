@@ -8,8 +8,9 @@ import {LURKER_RULES} from '../lib/lurker-classification.js';
 const source = await readFile(new URL('../lib/event-store.js', import.meta.url), 'utf8');
 
 // The pre-fast-path SQL is an independent reference for every returned field.
-function legacySql(direction) {
+function legacySql(direction,sort='coins') {
   const order = String(direction).toLowerCase() === 'asc' ? 'ASC' : 'DESC';
+  const column = sort === 'coins' ? 'coins' : 'stats_last_seen_at';
   return `WITH totals AS (
     SELECT s.user_id,
       SUM(visit_count)::bigint AS visits, SUM(comment_count)::bigint AS comments,
@@ -35,7 +36,7 @@ function legacySql(direction) {
     SELECT c.* FROM classified c WHERE TRUE AND TRUE AND TRUE
   ), page AS MATERIALIZED (
     SELECT * FROM filtered
-    ORDER BY coins ${order} NULLS LAST, stats_last_seen_at DESC, user_id
+    ORDER BY ${column} ${order} NULLS LAST, stats_last_seen_at DESC, user_id
     LIMIT $3 OFFSET $4
   )
   SELECT p.*, l.latest_unique_id, l.latest_nickname, l.avatar_url,
@@ -47,7 +48,7 @@ function legacySql(direction) {
     l.profile_follower_count, l.profile_following_count, l.profile_counts_updated_at,
     l.manually_updated_at, l.created_at, l.updated_at
   FROM page p JOIN listeners l ON l.user_id = p.user_id
-  ORDER BY p.coins ${order} NULLS LAST, p.stats_last_seen_at DESC, p.user_id`;
+  ORDER BY p.${column} ${order} NULLS LAST, p.stats_last_seen_at DESC, p.user_id`;
 }
 
 function storeWithPool(pool) {
@@ -119,16 +120,15 @@ async function coveringIndex(db) {
   assert.equal(store.scopedCoinsIndexReady,true);
 }
 
-test('scoped coins fast path is gated and applies pagination exactly once', async () => {
+test('scoped fast path gates filters and paginates each exclusive branch', async () => {
   for (const direction of ['asc','desc']) {
     const {sql,args} = await capture({username:'hOsT',sort:'coins',direction,limit:20,offset:40});
     assert.match(sql,/order_totals AS/);
     assert.match(sql,/page_ids AS MATERIALIZED/);
-    assert.match(sql,/JOIN page_ids selected ON selected.user_id = s.user_id/);
-    assert.equal((sql.match(/\bLIMIT\b/g)||[]).length,1);
-    assert.equal((sql.match(/\bOFFSET\b/g)||[]).length,1);
+    assert.match(sql,/page_ids selected CROSS JOIN LATERAL/);
+    assert.equal((sql.match(/LIMIT \$3 OFFSET \$4/g)||[]).length,2);
     assert.deepEqual(args,['hOsT','',21,40]);
-    assert.doesNotMatch(sql,/COUNT\s*\(|\bOVER\s*\(/i);
+    assert.doesNotMatch(sql,/\bOVER\s*\(/i);
   }
   const fallbacks = [
     {username:''},{username:'  '},{sort:'visits'},{search:'Person'},
@@ -199,6 +199,17 @@ test('actual scoped coins pages match every legacy serialized field across scope
 function planNodes(plan) {
   return [plan,...(plan.Plans||[]).flatMap(planNodes)];
 }
+
+test('scoped last visit pages preserve legacy fields, ties, offsets and host casing', async t => {
+  const db=await database(t);
+  for(const username of ['other','hOsT','sparse','missing']) for(const direction of ['desc','asc']) {
+    for(const offset of [0,7,70,100]) {
+      const options={username,sort:'last_seen',limit:7,direction,offset};
+      const ref=storeWithPool({query:(_sql,args)=>db.query(legacySql(direction,'last_seen'),args)});
+      assert.deepEqual(await storeWithPool(db).listeners(options),await ref.listeners(options),JSON.stringify(options));
+    }
+  }
+});
 
 test('actual scoped coins fast query uses covering Index Only Scan with zero heap fetches', async t => {
   const db=await database(t,12000);
