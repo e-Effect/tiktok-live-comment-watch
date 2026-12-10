@@ -219,10 +219,10 @@ test("listener search narrows people before aggregating their stream totals", as
   store.ready = true;
   store.pool = {
     async query(sql, values) {
-      assert.match(sql, /WITH matched_listeners AS MATERIALIZED/);
+      assert.match(sql, /visible AS MATERIALIZED/);
       assert.match(sql, /LOWER\(l\.user_id\) <> 'unknown'/);
-      assert.ok(sql.indexOf("FROM listeners l") < sql.indexOf("FROM listener_stream_stats s"));
-      assert.match(sql, /JOIN matched_listeners m ON m\.user_id = s\.user_id/);
+      assert.match(sql, /page_ids AS \(SELECT user_id FROM visible\)/);
+      assert.match(sql, /FROM page_ids selected CROSS JOIN LATERAL[\s\S]*?ss\.user_id = selected\.user_id/);
       assert.deepEqual(values, ["streamer", "viewer", 251, 0]);
       return { rows: [{ user_id:"1", latest_unique_id:"viewer", latest_nickname:"Viewer", visits:"2", full_count:"1" }] };
     }

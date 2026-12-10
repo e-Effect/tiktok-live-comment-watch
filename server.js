@@ -3046,6 +3046,20 @@ const server = createServer(async (request, response) => {
           sendJson(response, 503, {error:"データベースに接続できません。索引の再開は未実行です"});
           return;
         }
+        const target=url.searchParams.get('target');
+        if (target === 'scoped-recent' || target === 'short-text') {
+          const now=Date.now();
+          const collectors=[...sessions.values()].filter(s=>s.recordingEnabled && s.mode==='collector');
+          if (activeCollectorPreviewSession() || !collectors.some(s=>s.lastCollectorHeartbeatAt>=now-COLLECTOR_HEARTBEAT_STALE_MS)
+            || collectors.some(s=>s.lastCollectorEventAt>=now-180000 || s.pendingDatabaseEvents.length)) {
+            sendJson(response,409,{error:'配信外の受信待機中に実行してください'});return;
+          }
+          if (eventStore.shortSearchIndexPromise || eventStore.scopedRecentIndexPromise || eventStore.listenerSearchIndexPromise || eventStore.scopedCoinsIndexPromise) {
+            sendJson(response,409,{error:'索引作業中です'});return;
+          }
+          void eventStore.initializeListenerSearchIndex(eventStore.pool,target==='short-text'?'short':'recent').catch(()=>{});
+          sendJson(response,202,{started:true,target});return;
+        }
         const started = !eventStore.listenerSearchIndexPromise && !eventStore.scopedCoinsIndexPromise
           && (!eventStore.listenerSearchIndexReady || !eventStore.scopedCoinsIndexReady);
         if (started) void (async () => {
@@ -3094,6 +3108,10 @@ const server = createServer(async (request, response) => {
       if (!options.fresh && cached && cached.at >= Date.now() - cacheMs) {
         response.setHeader("Server-Timing", 'ledger-cache;desc="hit"');
         sendJson(response, 200, cached.value);
+        return;
+      }
+      if (eventStore.connectionString && !eventStore.ready) {
+        sendJson(response,503,{error:'データベース接続待ちです。検索結果は未確定です。'});
         return;
       }
       let pending = !options.fresh ? listenerPagePromises.get(cacheKey) : null;

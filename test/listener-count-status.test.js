@@ -55,11 +55,14 @@ test('count polling updates only counts and cancels stale filter results',async 
   const api=(url,options)=>new Promise(resolve=>requests.push({url,options,resolve}));
   const counter=setupListenerCount({api,schedule:fn=>scheduled.push(fn),unschedule:()=>{}});
   counter.start('sort=coins',r=>results.push(r));
+  assert.equal(requests.length,0);
+  void scheduled.shift()();
   requests[0].resolve({ok:true,json:async()=>({pending:true})});await flush();
   assert.equal(scheduled.length,1);
   counter.start('sort=comments',r=>results.push(r));
   await scheduled[0]();
-  assert.equal(requests.length,2,'cancelled timer cannot request another count');
+  assert.equal(requests.length,1,'cancelled timer cannot request another count');
+  void scheduled[1]();
   requests[1].resolve({ok:true,json:async()=>({pending:false,total:25})});await flush();
   assert.deepEqual(results,[{pending:false,total:25}]);
   assert.ok(requests.every(r=>r.url.startsWith('/api/listeners/count?')));
