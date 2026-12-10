@@ -3109,6 +3109,10 @@ const server = createServer(async (request, response) => {
         sendJson(response, 200, cached.value);
         return;
       }
+      if (eventStore.connectionString && !eventStore.ready) {
+        sendJson(response,503,{error:'データベース接続待ちです。検索結果は未確定です。'});
+        return;
+      }
       let pending = !options.fresh ? listenerPagePromises.get(cacheKey) : null;
       if (!pending) {
         pending = (async () => {
