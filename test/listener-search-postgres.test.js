@@ -283,7 +283,7 @@ test('normalized trigram index builds concurrently and serves literal global/sco
   assert.equal(rest.hasMore,false);
   assert.deepEqual([...page.items,...rest.items].map(row=>row.userId),
     Array.from({length:120},(_,i)=>String(100*(i+1)).padStart(6,'0')));
-  assert.match(calls.at(-1).sql,/matches AS MATERIALIZED/);
+  assert.match(calls.at(-1).sql,/sample AS MATERIALIZED/);
   for (const username of ['', 'host']) {
     for (const sort of ['last_seen','coins']) {
       const options={username,sort,search:'Support100%'};
@@ -302,6 +302,30 @@ test('normalized trigram index builds concurrently and serves literal global/sco
     assert.ok(nodes.some(node=>node['Index Name']==='listeners_search_nfkc_trgm_idx'),JSON.stringify(plan));
   }
   t.diagnostic('Actual concurrent normalized index build succeeded; all searched page/count/export plans use its trigram index; old index retained');
+});
+
+test('adaptive pages match exhaustive ordering for dense, rare and old-only hits',async t=>{
+  const db=await searchDatabase(t);
+  await db.exec(`INSERT INTO listeners(user_id,first_seen_at,last_seen_at,latest_nickname,notes)
+    SELECT lpad(n::text,5,'0'),now(),now()-(n/5)*interval '1 minute',
+      CASE WHEN n%3=0 THEN '広い名前' ELSE 'その他' END,
+      CASE WHEN n>2500 THEN 'oldonly' WHEN n=111 THEN 'rare' ELSE '' END
+    FROM generate_series(1,3500) n;
+    INSERT INTO listener_stream_stats(stream_username,user_id,first_seen_at,last_seen_at)
+      SELECT h,user_id,first_seen_at,last_seen_at+CASE WHEN h='HOST' THEN interval '3 hours' ELSE interval '0' END
+      FROM listeners CROSS JOIN (VALUES ('host'),('HOST')) x(h) WHERE user_id::int%7<>0 AND (h='host' OR user_id::int%4=0);`);
+  const store=new EventStore();store.ready=true;store.pool=db;
+  for(const username of ['','hOsT']) for(const search of ['広い','oldonly','rare','nomatch']) for(const offset of [0,100,500]) {
+    const options={username,search,offset,limit:40};
+    const expected=await db.query(`SELECT l.user_id FROM listeners l
+      ${username?'JOIN listener_stream_stats s USING(user_id)':''}
+      WHERE (l.latest_nickname LIKE $1 OR l.notes LIKE $1)
+      ${username?"AND LOWER(s.stream_username)='host'":''}
+      GROUP BY l.user_id ORDER BY ${username?'MAX(s.last_seen_at)':'l.last_seen_at'} DESC,l.user_id LIMIT 41 OFFSET $2`,['%'+search+'%',offset]);
+    const result=await store.listeners(options);
+    assert.deepEqual(result.items.map(x=>x.userId),expected.rows.slice(0,40).map(x=>x.user_id),JSON.stringify(options));
+    assert.equal(result.hasMore,expected.rows.length===41);
+  }
 });
 
 test('export retains profile timestamps for profile-only and stats-backed listeners without changing scoped stats dates', async t => {

@@ -1,5 +1,5 @@
 // Count polling never reloads rows or steals focus from the current page.
-export function setupListenerCount({api, schedule = (fn) => setTimeout(fn, 5000), unschedule = clearTimeout}) {
+export function setupListenerCount({api, schedule = (fn,ms=5000) => setTimeout(fn,ms), unschedule = clearTimeout}) {
   let revision = 0, timer, controller;
   function cancel() { revision++; unschedule(timer); controller?.abort(); }
   function start(query, onResult) {
@@ -20,7 +20,7 @@ export function setupListenerCount({api, schedule = (fn) => setTimeout(fn, 5000)
         if (ticket === revision && error.name !== 'AbortError') onResult({error:true});
       }
     }
-    void poll();
+    timer = schedule(poll,1500);
   }
   return {start,cancel};
 }
