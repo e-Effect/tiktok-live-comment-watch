@@ -328,6 +328,23 @@ test('adaptive pages match exhaustive ordering for dense, rare and old-only hits
   }
 });
 
+test('short-character index narrows candidates without mistaking reversed or separated characters for a hit',async t=>{
+  const db=await searchDatabase(t);
+  await db.exec(`INSERT INTO listeners(user_id,first_seen_at,last_seen_at,latest_nickname)
+    SELECT n::text,now(),now(),CASE n WHEN 1 THEN 'おふとん' WHEN 2 THEN 'ふとお' WHEN 3 THEN 'お と ふ' ELSE 'リスナー' END
+    FROM generate_series(1,10000) n;`);
+  const store=new EventStore();store.ready=true;
+  let captured;
+  store.pool={query(sql,args){captured={sql,args};return db.query(sql,args);},async connect(){
+    return {query:({text,values})=>db.query(text,values),release(){}};
+  }};
+  assert.equal(await store.initializeListenerSearchIndex(store.pool,'short'),true);
+  await db.exec('ANALYZE listeners');
+  assert.deepEqual((await store.listeners({search:'おふ'})).items.map(x=>x.userId),['1']);
+  const plan=await db.query('EXPLAIN '+captured.sql,captured.args);
+  assert.match(JSON.stringify(plan.rows),/listeners_search_character_idx/);
+});
+
 test('export retains profile timestamps for profile-only and stats-backed listeners without changing scoped stats dates', async t => {
   const db=await searchDatabase(t);
   await db.exec(`

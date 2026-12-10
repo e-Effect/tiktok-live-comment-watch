@@ -3046,18 +3046,19 @@ const server = createServer(async (request, response) => {
           sendJson(response, 503, {error:"データベースに接続できません。索引の再開は未実行です"});
           return;
         }
-        if (url.searchParams.get('target') === 'scoped-recent') {
+        const target=url.searchParams.get('target');
+        if (target === 'scoped-recent' || target === 'short-text') {
           const now=Date.now();
           const collectors=[...sessions.values()].filter(s=>s.recordingEnabled && s.mode==='collector');
           if (activeCollectorPreviewSession() || !collectors.some(s=>s.lastCollectorHeartbeatAt>=now-COLLECTOR_HEARTBEAT_STALE_MS)
             || collectors.some(s=>s.lastCollectorEventAt>=now-180000 || s.pendingDatabaseEvents.length)) {
             sendJson(response,409,{error:'配信外の受信待機中に実行してください'});return;
           }
-          if (eventStore.scopedRecentIndexPromise || eventStore.listenerSearchIndexPromise || eventStore.scopedCoinsIndexPromise) {
+          if (eventStore.shortSearchIndexPromise || eventStore.scopedRecentIndexPromise || eventStore.listenerSearchIndexPromise || eventStore.scopedCoinsIndexPromise) {
             sendJson(response,409,{error:'索引作業中です'});return;
           }
-          void eventStore.initializeListenerSearchIndex(eventStore.pool,'recent').catch(()=>{});
-          sendJson(response,202,{started:true,target:'scoped-recent'});return;
+          void eventStore.initializeListenerSearchIndex(eventStore.pool,target==='short-text'?'short':'recent').catch(()=>{});
+          sendJson(response,202,{started:true,target});return;
         }
         const started = !eventStore.listenerSearchIndexPromise && !eventStore.scopedCoinsIndexPromise
           && (!eventStore.listenerSearchIndexReady || !eventStore.scopedCoinsIndexReady);
