@@ -1668,7 +1668,32 @@ function renderConnectionDetails(snapshot) {
   renderIngestionDiagnostics(snapshot?.ingestionDiagnostics);
 }
 
+function renderReceiptState(receipt) {
+  const el = document.getElementById("receiptState");
+  if (!el) return;
+  const checked = Date.parse(receipt?.checkedAt);
+  if (checked && checked < Number(el.dataset.checked)) return;
+  if (checked) el.dataset.checked = String(checked);
+  const count = Number(receipt?.queueCount || 0);
+  let state = "normal", label = "印刷待ち " + count + "件";
+  if (!checked || Date.now() - checked > 90000 || !receipt.reachable) {
+    state = "error";
+    label = "印刷 状態不明";
+  } else if (count && receipt.lastPrintError?.startsWith("MP-B20: reconnecting")) {
+    state = "retry";
+    label = "再接続中・" + label;
+  } else if (receipt.lastPrintError || !receipt.printerReady) {
+    state = "error";
+    label = "印刷要確認・待ち " + count + "件";
+  }
+  if (el.textContent !== label) {
+    el.dataset.state = state;
+    el.textContent = label;
+  }
+}
+
 function renderIngestionDiagnostics(diagnostics) {
+  if (diagnostics?.collector?.receipt) renderReceiptState(diagnostics.collector.receipt);
   if (!ingestionDiagnosticsBody) return;
   if (!diagnostics) {
     ingestionDiagnosticsBody.textContent = "配信開始後に取得状況を表示します。";
@@ -1733,6 +1758,7 @@ async function refreshServerState() {
     const response = await fetch("/api/health", { cache: "no-store" });
     const body = await response.json();
     if (!response.ok || !body.ok) throw new Error("health");
+    renderReceiptState(body.collector?.connected ? body.collector.diagnostics?.collector?.receipt : null);
     const provider = body.provider?.label || (body.provider?.paidApiReady ? "Tik.tools" : "標準接続");
     const storage = body.database?.ready ? "長期保存" : "一時保存";
     const collectorLabels = {
@@ -1744,6 +1770,7 @@ async function refreshServerState() {
     serverState.textContent = `サーバー ${formatDuration(body.uptimeSeconds)}・${formatNumber(body.sessions)}接続・${provider}・${storage}${collector}`;
   } catch {
     serverState.textContent = "サーバー確認不可";
+    renderReceiptState(null);
   }
 }
 
