@@ -103,7 +103,9 @@ test('the actual viewer boots and renders live comments with incremental updates
   for(const selector of ['#commentList','.visitor-row','.gift-card']){
     const row=dom.window.document.querySelector(selector);
     assert.equal(row.querySelector('.ledger-good').getAttribute('aria-label'),'いい印象');
-    assert.equal(row.querySelector('.ledger-excluded').textContent,'ギフト対象外');
+    assert.equal(row.querySelector('.ledger-good').textContent,'✓');
+    assert.equal(row.querySelector('.ledger-excluded').textContent,'対象外');
+    assert.ok(row.querySelector('.event-avatar + .name .ledger-excluded svg'));
   }
   dom.window.localStorage.removeItem('tiktok-listener-admin-key');
   await vm.runInContext('refreshLedgerMarks()',dom.getInternalVMContext());
