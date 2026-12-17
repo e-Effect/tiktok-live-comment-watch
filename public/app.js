@@ -2280,9 +2280,9 @@ function renderDecoratedName(user,showLedger=false) {
     ? `<span class="viewer-coins" title="直近30日間にこの配信者へ送った合計コイン（少額ギフト含む・保存済み記録）">30日：${formatNumber(user.coins30d)}コイン</span>` : "";
   const recorded=user.screenshotRecorded ? '<span class="screenshot-record-badge">記録ID</span>' : '';
   const marks=showLedger && !sessions.get(selectedSessionId)?.preview ? ledgerMarks.get(String(user.userId))||0 : 0;
-  const good=marks&1 ? '<span class="ledger-good" role="img" aria-label="いい印象" title="いい印象">★</span>' : '';
-  const excluded=marks&2 ? '<span class="ledger-excluded">ギフト対象外</span>' : '';
-  return `${heartMeMark(user)}${todayFollowMark(user)}${name}${good}${excluded}${leagueBadge}${recorded}${badge}${coins}`;
+  const good=marks&1 ? '<span class="ledger-good" role="img" aria-label="いい印象" title="いい印象">✓</span>' : '';
+  const excluded=marks&2 ? '<span class="ledger-excluded" title="ギフト対象外"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11v10h13M20 16v-5M3 7h1m5 0h13v4h-9m-5 0H2V7m10 8v6m0-14c0-6 7-7 7-3q0 3-7 3Q5 7 5 4M2 2l20 20"/></svg>対象外</span>' : '';
+  return `${good}${excluded}${heartMeMark(user)}${todayFollowMark(user)}${name}${leagueBadge}${recorded}${badge}${coins}`;
 }
 
 function renderEventAvatar(user) {
