@@ -246,6 +246,9 @@ input, select, textarea {
   font-weight: 700;
 }
 .status strong { margin-left: auto; color: var(--ink); }
+#receiptState { flex:none; white-space:nowrap; color:#46576a; font-weight:700; font-size:13px; font-variant-numeric:tabular-nums; }
+#receiptState[data-state="retry"] { color:#914000; background:#ffebc2; padding:2px 5px; }
+#receiptState[data-state="error"] { color:#fff; background:#b32032; padding:2px 5px; }
 #statusDot { width: 10px; height: 10px; border-radius: 50%; background: #9ca8ae; }
 #statusDot.live { background: var(--accent); box-shadow: 0 0 0 5px rgba(0, 169, 154, .16); }
 .status-details { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 0; }
