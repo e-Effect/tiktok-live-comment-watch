@@ -29,6 +29,13 @@ test('collector batches requests and respects 429 Retry-After without losing que
   if(($script:deliveryRetryAt-[DateTime]::UtcNow).TotalSeconds -lt 179){throw ('Retry-After was ignored: '+$script:lastRenderError+' '+($script:deliveryHistory|ConvertTo-Json -Compress))}
   if($script:lastRenderError -match '<html>|challenge payload'){throw 'Challenge HTML leaked into diagnostics'}
   if($script:deliveryHistory[-1].httpStatus -ne 429){throw 'Rate limit not classified'}
+  $script:deliveryFailureCount=8
+  $response=[System.Net.Http.HttpResponseMessage]::new([System.Net.HttpStatusCode]::Accepted)
+  $response.Content=[System.Net.Http.StringContent]::new('{"durable":false}')
+  $completion=New-Object 'System.Threading.Tasks.TaskCompletionSource[System.Net.Http.HttpResponseMessage]';$completion.SetResult($response)
+  $script:deliveryTask=$completion.Task;$script:deliveryBatchCount=1
+  [void](Complete-CollectorDelivery)
+  if($script:deliveryHistory[-1].retrySeconds -ne 6 -or $script:pending.Peek() -ne 'preserved-id'){throw 'Storage retry must be prompt and lossless'}
   $fixture=[IO.Path]::GetTempFileName()
   try{
     $now=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
