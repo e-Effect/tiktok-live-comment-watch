@@ -66,6 +66,10 @@ el.listenerSearchForm.addEventListener("submit", event => {
 el.refreshSummary.addEventListener("click", () => refreshSummary({fresh:true}));
 el.exportCsv.addEventListener("click", exportCsv);
 el.search.addEventListener("input", markSearchPending);
+el.largeSearchPage?.addEventListener("change", () => {
+  markSearchPending();
+  refreshListeners();
+});
 el.streamUsername.addEventListener("input", markSearchPending);
 el.sort.addEventListener("change", markSearchPending);
 el.classificationFilter.addEventListener("change", markSearchPending);
@@ -279,6 +283,10 @@ async function refreshListeners(options = {}) {
   state.searchController = controller;
   try {
     const search = currentListenerSearch();
+    state.listenerPageSize = search && !el.largeSearchPage?.checked ? 20 : 100;
+    if (el.largeSearchLabel) el.largeSearchLabel.hidden = !search;
+    el.listenerPrev.textContent = `前の${state.listenerPageSize}人`;
+    el.listenerNext.textContent = `次の${state.listenerPageSize}人`;
     state.pendingListenerSearch = search;
     el.listenerRows.setAttribute("aria-busy", "true");
     el.refresh.disabled = true;

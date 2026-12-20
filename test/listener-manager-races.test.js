@@ -94,6 +94,28 @@ test('late history pages cannot append one person comments to another profile', 
   assert.doesNotMatch(f.el.detailContent.textContent,/A stale/);
 });
 
+test('quick searches use contiguous pages and allow full-size results', async t => {
+  const pages=[];
+  const f=fixture(t,path=>{
+    const q=new URL(path,'https://ledger.test').searchParams;
+    if(q.has('limit')) pages.push([q.get('limit'),q.get('offset')]);
+    return reply({items:[],total:0});
+  });
+  f.el.search.value='あ';
+  await f.refreshListeners();
+  f.state.listenerPage=1;
+  await f.refreshListeners();
+  assert.equal(f.el.listenerNext.textContent,'次の20人');
+  f.el.largeSearchPage.checked=true;
+  f.markSearchPending();
+  await f.refreshListeners();
+  f.el.search.value='';
+  f.el.largeSearchPage.checked=false;
+  await f.refreshListeners();
+  assert.deepEqual(pages,[['20','0'],['20','20'],['100','0'],['100','0']]);
+  assert.equal(f.el.largeSearchLabel.hidden,true);
+});
+
 test('stale search bodies cannot overwrite a newer search even if fetch ignores abort', async t => {
   const delayed=deferred();
   const f=fixture(t,path=>{
