@@ -1668,7 +1668,32 @@ function renderConnectionDetails(snapshot) {
   renderIngestionDiagnostics(snapshot?.ingestionDiagnostics);
 }
 
+function renderReceiptState(receipt) {
+  const el = document.getElementById("receiptState");
+  if (!el) return;
+  const checked = Date.parse(receipt?.checkedAt);
+  if (checked && checked < Number(el.dataset.checked)) return;
+  if (checked) el.dataset.checked = String(checked);
+  const count = Number(receipt?.queueCount || 0);
+  let state = "normal", label = "印刷待ち " + count + "件";
+  if (!checked || Date.now() - checked > 90000 || !receipt.reachable) {
+    state = "error";
+    label = "印刷 状態不明";
+  } else if (count && receipt.lastPrintError?.startsWith("MP-B20: reconnecting")) {
+    state = "retry";
+    label = "再接続中・" + label;
+  } else if (receipt.lastPrintError || !receipt.printerReady) {
+    state = "error";
+    label = "印刷要確認・待ち " + count + "件";
+  }
+  if (el.textContent !== label) {
+    el.dataset.state = state;
+    el.textContent = label;
+  }
+}
+
 function renderIngestionDiagnostics(diagnostics) {
+  if (diagnostics?.collector?.receipt) renderReceiptState(diagnostics.collector.receipt);
   if (!ingestionDiagnosticsBody) return;
   if (!diagnostics) {
     ingestionDiagnosticsBody.textContent = "配信開始後に取得状況を表示します。";
@@ -1733,6 +1758,7 @@ async function refreshServerState() {
     const response = await fetch("/api/health", { cache: "no-store" });
     const body = await response.json();
     if (!response.ok || !body.ok) throw new Error("health");
+    renderReceiptState(body.collector?.connected ? body.collector.diagnostics?.collector?.receipt : null);
     const provider = body.provider?.label || (body.provider?.paidApiReady ? "Tik.tools" : "標準接続");
     const storage = body.database?.ready ? "長期保存" : "一時保存";
     const collectorLabels = {
@@ -1744,6 +1770,7 @@ async function refreshServerState() {
     serverState.textContent = `サーバー ${formatDuration(body.uptimeSeconds)}・${formatNumber(body.sessions)}接続・${provider}・${storage}${collector}`;
   } catch {
     serverState.textContent = "サーバー確認不可";
+    renderReceiptState(null);
   }
 }
 
@@ -2280,9 +2307,9 @@ function renderDecoratedName(user,showLedger=false) {
     ? `<span class="viewer-coins" title="直近30日間にこの配信者へ送った合計コイン（少額ギフト含む・保存済み記録）">30日：${formatNumber(user.coins30d)}コイン</span>` : "";
   const recorded=user.screenshotRecorded ? '<span class="screenshot-record-badge">記録ID</span>' : '';
   const marks=showLedger && !sessions.get(selectedSessionId)?.preview ? ledgerMarks.get(String(user.userId))||0 : 0;
-  const good=marks&1 ? '<span class="ledger-good" role="img" aria-label="いい印象" title="いい印象">★</span>' : '';
-  const excluded=marks&2 ? '<span class="ledger-excluded">ギフト対象外</span>' : '';
-  return `${heartMeMark(user)}${todayFollowMark(user)}${name}${good}${excluded}${leagueBadge}${recorded}${badge}${coins}`;
+  const good=marks&1 ? '<span class="ledger-good" role="img" aria-label="いい印象" title="いい印象">✓</span>' : '';
+  const excluded=marks&2 ? '<span class="ledger-excluded" title="ギフト対象外"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11v10h13M20 16v-5M3 7h1m5 0h13v4h-9m-5 0H2V7m10 8v6m0-14c0-6 7-7 7-3q0 3-7 3Q5 7 5 4M2 2l20 20"/></svg>対象外</span>' : '';
+  return `${good}${excluded}${heartMeMark(user)}${todayFollowMark(user)}${name}${leagueBadge}${recorded}${badge}${coins}`;
 }
 
 function renderEventAvatar(user) {

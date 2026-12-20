@@ -103,9 +103,17 @@ test('the actual viewer boots and renders live comments with incremental updates
   for(const selector of ['#commentList','.visitor-row','.gift-card']){
     const row=dom.window.document.querySelector(selector);
     assert.equal(row.querySelector('.ledger-good').getAttribute('aria-label'),'いい印象');
-    assert.equal(row.querySelector('.ledger-excluded').textContent,'ギフト対象外');
+    assert.equal(row.querySelector('.ledger-good').textContent,'✓');
+    assert.equal(row.querySelector('.ledger-excluded').textContent,'対象外');
+    assert.ok(row.querySelector('.event-avatar + .name .ledger-excluded svg'));
   }
   dom.window.localStorage.removeItem('tiktok-listener-admin-key');
   await vm.runInContext('refreshLedgerMarks()',dom.getInternalVMContext());
   assert.equal(dom.window.document.querySelector('.ledger-good,.ledger-excluded'),null);
+  const status = dom.window.document.getElementById('receiptState');
+  for (const [error, count, label] of [['MP-B20: reconnecting',3,'再接続中・印刷待ち 3件'],['PRINTER_ERROR',1,'印刷要確認・待ち 1件'],['',0,'印刷待ち 0件']]) {
+    dom.window.auditReceipt = {checkedAt:new Date().toISOString(),reachable:true,printerReady:true,queueCount:count,lastPrintError:error};
+    vm.runInContext('renderReceiptState(auditReceipt)',dom.getInternalVMContext());
+    assert.equal(status.textContent,label);
+  }
 });
