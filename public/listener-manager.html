@@ -139,10 +139,11 @@
                 <tbody id="listenerRows"></tbody>
               </table>
             </div>
-            <div class="listener-pager" aria-label="リスナー一覧のページ切替">
+            <div class="listener-pager" aria-label="リスナー一覧のページ切替" style="flex-wrap:wrap">
               <button id="listenerPrev" type="button">前の100人</button>
               <span id="listenerPage">1ページ目</span>
               <button id="listenerNext" type="button">次の100人</button>
+              <label id="largeSearchLabel" hidden><input type="checkbox" id="largeSearchPage"> 検索も100人ずつ</label>
             </div>
             <p id="emptyState" class="empty" hidden>条件に一致するリスナーはいません。</p>
           </article>
@@ -156,6 +157,6 @@
       <button id="detailClose" class="detail-close" type="button" aria-label="閉じる">×</button>
       <div id="detailContent"></div>
     </aside>
-    <script src="/listener-manager.js?v=20261202-reserved" type="module"></script>
+    <script src="/listener-manager.js?v=20261221-quick" type="module"></script>
   </body>
 </html>
