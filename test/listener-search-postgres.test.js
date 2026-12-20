@@ -315,16 +315,17 @@ test('adaptive pages match exhaustive ordering for dense, rare and old-only hits
       SELECT h,user_id,first_seen_at,last_seen_at+CASE WHEN h='HOST' THEN interval '3 hours' ELSE interval '0' END
       FROM listeners CROSS JOIN (VALUES ('host'),('HOST')) x(h) WHERE user_id::int%7<>0 AND (h='host' OR user_id::int%4=0);`);
   const store=new EventStore();store.ready=true;store.pool=db;
-  for(const username of ['','hOsT']) for(const search of ['広い','oldonly','rare','nomatch']) for(const offset of [0,100,500]) {
-    const options={username,search,offset,limit:40};
+  for(const username of ['','hOsT']) for(const search of ['広い','oldonly','rare','nomatch','その他']) for(const offset of [0,100,500]) {
+    const limit=search==='その他'?100:40;
+    const options={username,search,offset,limit};
     const expected=await db.query(`SELECT l.user_id FROM listeners l
       ${username?'JOIN listener_stream_stats s USING(user_id)':''}
       WHERE (l.latest_nickname LIKE $1 OR l.notes LIKE $1)
       ${username?"AND LOWER(s.stream_username)='host'":''}
-      GROUP BY l.user_id ORDER BY ${username?'MAX(s.last_seen_at)':'l.last_seen_at'} DESC,l.user_id LIMIT 41 OFFSET $2`,['%'+search+'%',offset]);
+      GROUP BY l.user_id ORDER BY ${username?'MAX(s.last_seen_at)':'l.last_seen_at'} DESC,l.user_id LIMIT $3 OFFSET $2`,['%'+search+'%',offset,limit+1]);
     const result=await store.listeners(options);
-    assert.deepEqual(result.items.map(x=>x.userId),expected.rows.slice(0,40).map(x=>x.user_id),JSON.stringify(options));
-    assert.equal(result.hasMore,expected.rows.length===41);
+    assert.deepEqual(result.items.map(x=>x.userId),expected.rows.slice(0,limit).map(x=>x.user_id),JSON.stringify(options));
+    assert.equal(result.hasMore,expected.rows.length===limit+1);
   }
 });
 
