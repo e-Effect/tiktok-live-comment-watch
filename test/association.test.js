@@ -19,7 +19,9 @@ const tick=()=>new Promise(r=>setImmediate(r));
 const reply=text=>({ok:true,json:async()=>({status:'completed',output:[{content:[{type:'output_text',text}]}]})});
 
 test('association: examples, arrows, strict two endpoints and plain output only',()=>{
-  for(const arrow of ['➡','➡️','→','⇒','->','－＞']) assert.deepEqual(topicOf(' 車 '+arrow+'　たこ焼き '),['車','たこ焼き']);
+  assert.deepEqual(topicOf('いちご➞いす'),['いちご','いす']);
+  for(const arrow of ['➡','➡️','→','⇒','->','－＞','➞','➝','➟','➜','➔','➤','⇨','⮕','⟹','=>','＝＞']) assert.deepEqual(topicOf(' 車 '+arrow+'　たこ焼き '),['車','たこ焼き']);
+  for(const bad of ['いちご➞いす→車','➞いす','いちご➞','左←右','A>B']) assert.equal(topicOf(bad),undefined);
   for(const bad of ['こんにちは','→','→花','花→','花→空→海','A -> B?','https://x→海']) assert.equal(topicOf(bad),undefined);
   for(const bad of ['理由：海','海→海','海\n船','']) assert.throws(()=>middleOf(bad,['A','B']));
   const ai=new LiveAiAssist({apiKey:'fixture'});
