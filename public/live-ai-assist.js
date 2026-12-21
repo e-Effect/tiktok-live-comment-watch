@@ -195,7 +195,7 @@ export function setupLiveAiAssist({ root, fetchImpl = fetch, storage = localStor
       const stateText = ended ? '配信終了' : !data.enabled ? '停止中' : data.association
         ? (data.pending ? `連想中 · ${data.pending}件` : 'お題待ち')
         : data.pending ? `補足を確認中 · ${data.pending}件` : '自動補足 ON';
-      const appliedLabel = data.association ? '連想ゲーム・即答' : AI_MODE_LABELS[data.mode] || '';
+      const appliedLabel = data.association ? '連想ゲーム・' + (data.modeLabel || AI_MODE_LABELS.balanced) : AI_MODE_LABELS[data.mode] || '';
       status.textContent = !data.configured ? 'APIキー未設定' : data.error || `${stateText}${appliedLabel ? ` · ${appliedLabel}` : ''}`;
       usage.textContent = `直近24h ${data.dailyCalls} / ${data.dailyLimit} 回${data.skipped ? ` · 省略 ${data.skipped}件` : ''}`;
       if (lastVersion !== data.version) {
