@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {LiveAiAssist} from '../lib/live-ai-assist.js';
-import {topicOf, middleOf, seeds} from '../lib/association.js';
+import {topicOf, middleOf, seeds, everydayPath} from '../lib/association.js';
 
 const tick=()=>new Promise(r=>setImmediate(r));
 const reply=text=>({ok:true,json:async()=>({status:'completed',output:[{content:[{type:'output_text',text}]}]})});
@@ -47,6 +47,12 @@ test('private probe does not touch real sessions and charges only three requests
   let n=0;
   const ai=new LiveAiAssist({apiKey:'fixture',fetchImpl:async()=>{n++;return reply('黄色')}});
   const rows=await ai.checkAssociation();
-  assert.equal(rows.length,4);assert.equal(n,3);assert.equal(ai.states.size,0);
+  assert.equal(rows.length,8);assert.equal(n,3);assert.equal(ai.states.size,0);
   ai.dispose();
+});
+test('everyday links work in reverse and keep unknown and far topics for AI',()=>{
+  assert.deepEqual(everydayPath(['図書館','花火']),['静か','大きな音']);
+  assert.deepEqual(everydayPath(['パンダ','ピアノ']),['白黒','鍵盤']);
+  assert.equal(everydayPath(['未知の語','花火']),undefined);
+  assert.equal(everydayPath(['パソコン','飛行機']),undefined);
 });
