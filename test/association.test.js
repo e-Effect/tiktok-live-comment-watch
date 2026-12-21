@@ -34,6 +34,8 @@ test('association: examples, arrows, strict two endpoints and plain output only'
   assert.deepEqual(ai.snapshot('s').items[0].words,['花火','夏休み','読書感想文','図書館']);
   ai.submit('s',{text:'ほうれん草 → 自転車',at:Date.now()});
   assert.deepEqual(ai.snapshot('s').items[0].words,['ほうれん草','鉄分','鉄','自転車']);
+  ai.submit('s',{text:'リモコン ➡ 子ども',at:Date.now()});
+  assert.deepEqual(ai.snapshot('s').items[0].words,['リモコン','ボタン','押す','ブランコ','子ども']);
   assert.equal(ai.calls.length,0);
   ai.dispose();
 });
@@ -53,6 +55,8 @@ test('association: no batching, coalesce same topic, keep authors private, cance
   assert.equal(calls[0].body.max_output_tokens,3200);
   assert.equal(calls[0].body.instructions,playbook);
   assert.match(playbook,/ほうれん草→鉄分→鉄→自転車/);
+  assert.match(playbook,/ボタンを押す／ブランコを押す/);
+  assert.match(playbook,/電話→かける→メガネ→目/);
   assert.equal(ai.snapshot('s').modeLabel,'4. Terra標準');
   assert.throws(()=>middleOf('一→二→三→四→五→六',['A','B']));
   assert.deepEqual(JSON.parse(calls[0].body.input),{start:'Ａ',goal:'海'});
