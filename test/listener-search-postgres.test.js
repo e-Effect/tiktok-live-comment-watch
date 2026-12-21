@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {pg_trgm} from '@electric-sql/pglite/contrib/pg_trgm';
 import {EventStore} from '../lib/event-store.js';
+import {directorySchema,directoryBatch,publishDirectory,directoryReady,removeDirectory} from '../lib/ledger-directory.js';
 import {classifyLurker} from '../lib/lurker-classification.js';
 import {screenshotRecordsSchema} from '../lib/screenshot-records.js';
 
@@ -23,6 +24,44 @@ async function pageCount(store, options) {
 }
 
 const sorts = ['last_seen','first_seen','name','visits','comments','gifts','coins','shares','lurker'];
+
+test('compact ledger matches legacy pages across scopes, tie breaks, counts and edits',async t=>{
+  const db=await searchDatabase(t);
+  await db.exec(`INSERT INTO listeners(user_id,first_seen_at,last_seen_at,latest_unique_id,latest_nickname,notes,profile_follower_count,needs_attention)
+    SELECT n::text,now()-interval '1 day',now()-n*interval '1 second','user_'||n,
+      CASE WHEN n%2=1 THEN 'オフ' ELSE 'Ａbc' END,'100%',CASE WHEN n%2=0 THEN n END,n%3=0
+    FROM generate_series(1,28) n;
+    INSERT INTO listener_stream_stats(stream_username,user_id,first_seen_at,last_seen_at,visit_count,gift_count,comment_count,gift_coins,share_count)
+    SELECT host,n::text,now()-n*interval '1 hour',now()-floor(n/4)*interval '1 minute',n,n%4,n%3,n%5,n%2
+    FROM generate_series(1,25) n CROSS JOIN (VALUES('x'),('Y'),('y')) a(host) WHERE host<>'Y' OR n%3=0;`);
+  await db.exec(directorySchema);
+  await db.exec("UPDATE listeners SET notes='concurrent' WHERE user_id='2'; DELETE FROM listeners WHERE user_id='28'");
+  await db.query(directoryBatch,['(0,0)','(1000,0)']);
+  await db.exec(publishDirectory);
+  assert.equal((await db.query(directoryReady)).rows[0].ready,true);
+  await db.exec(`UPDATE listeners SET latest_nickname='新名',notes='変更' WHERE user_id='4';
+    DELETE FROM listeners WHERE user_id='25';
+    INSERT INTO listeners(user_id,first_seen_at,last_seen_at,notes) VALUES ('new',now(),now(),'変更');`);
+  const store=new EventStore();store.ready=true;store.pool=db;
+  const ids=page=>page.items.map(row=>[row.userId,row.coins,row.visits,row.nickname]);
+  for(const username of ['','X','y','none']) for(const filter of [
+    ...sorts.map(sort=>({sort,search:'user_'})),...sorts.map(sort=>({sort})),
+    {search:'変更'},{search:'concurrent'},{search:'オ'},{search:'％'},{search:'フォロワー10人以下'},{attention:'yes'},
+    {giftExperience:'yes',sort:'coins'},{classification:'lurker'},{sort:'name',direction:'asc',offset:3},
+    {commentExperience:'no',giftExperience:'no',sort:'first_seen',direction:'asc'}
+  ]){
+    const options={username,...filter};
+    store.directory.state='disabled';
+    const expected=await store.listeners({...options,limit:100});
+    store.directory.state='ready';
+    const page=await store.listeners({...options,limit:6});
+    assert.deepEqual(ids(page),ids(expected).slice(0,6),JSON.stringify(options));
+    assert.equal(page.hasMore,expected.items.length>6);
+    if(!page.totalPending)assert.equal(page.total,expected.total,JSON.stringify(options));
+  }
+  await db.exec(removeDirectory);
+  assert.equal((await db.query(directoryReady)).rows[0].ready,false);
+});
 
 test('follower ceiling includes zero and the boundary, never unknown counts', async t => {
   const db = await searchDatabase(t);
