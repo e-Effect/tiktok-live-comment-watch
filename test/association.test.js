@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {LiveAiAssist} from '../lib/live-ai-assist.js';
+import {topicOf, middleOf, seeds} from '../lib/association.js';
+
+const tick=()=>new Promise(r=>setImmediate(r));
+const reply=text=>({ok:true,json:async()=>({status:'completed',output:[{content:[{type:'output_text',text}]}]})});
+
+test('association: examples, arrows, strict two endpoints and plain output only',()=>{
+  for(const arrow of ['➡','➡️','→','⇒','->','－＞']) assert.deepEqual(topicOf(' 車 '+arrow+'　たこ焼き '),['車','たこ焼き']);
+  for(const bad of ['こんにちは','→','→花','花→','花→空→海','A -> B?','https://x→海']) assert.equal(topicOf(bad),undefined);
+  for(const bad of ['理由：海','海→海','海\n船','']) assert.throws(()=>middleOf(bad,['A','B']));
+  const ai=new LiveAiAssist({apiKey:'fixture'});
+  ai.configure('s',true,'smart',false,true);
+  for(const [text,mid] of seeds) {
+    ai.submit('s',{text,at:Date.now()});
+    const [a,b]=topicOf(text);
+    assert.deepEqual(ai.snapshot('s').items[0].words,[a,...mid,b]);
+  }
+  assert.equal(ai.calls.length,0);
+  ai.dispose();
+});
+
+test('association: no batching, coalesce same topic, keep authors private, cancel stale answers',async t=>{
+  const calls=[];
+  const ai=new LiveAiAssist({apiKey:'fixture',fetchImpl:(_,opts)=>new Promise(resolve=>calls.push({body:JSON.parse(opts.body),resolve}))});
+  t.after(()=>ai.dispose());
+  ai.configure('s',true,'smart',false,true);
+  const send=(text,nickname='秘密')=>ai.submit('s',{text,nickname,at:Date.now()});
+  for(const text of ['これは何？','@name→海','A→B→C','通常コメント'])send(text);
+  assert.equal(calls.length,0);
+  send('Ａ ⇒ 海');send('Ａ->海','別人');send('牛→時計');
+  assert.equal(calls.length,2);
+  assert.equal(calls[0].body.reasoning.effort,'none');
+  assert.deepEqual(JSON.parse(calls[0].body.input),{start:'Ａ',goal:'海'});
+  calls[0].resolve(reply('波'));await tick();
+  send('Ａ➡海','再度');
+  assert.equal(calls.length,2);
+  assert.deepEqual(ai.snapshot('s').items.map(i=>i.nickname),['再度','別人','秘密']);
+  ai.configure('s',true,'smart',true,false);
+  calls[1].resolve(reply('牛乳'));await tick();
+  assert.equal(ai.snapshot('s').items.length,0);
+  assert.equal(ai.configure('s',true,'smart',false,true).items.length,3);
+});
+
+test('private probe does not touch real sessions and charges only three requests',async ()=>{
+  let n=0;
+  const ai=new LiveAiAssist({apiKey:'fixture',fetchImpl:async()=>{n++;return reply('黄色')}});
+  const rows=await ai.checkAssociation();
+  assert.equal(rows.length,4);assert.equal(n,3);assert.equal(ai.states.size,0);
+  ai.dispose();
+});
