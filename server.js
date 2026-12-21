@@ -3067,7 +3067,7 @@ const server = createServer(async (request, response) => {
           return;
         }
         const target=url.searchParams.get('target');
-        if (['scoped-recent','short-text','directory','remove-directory'].includes(target)) {
+        if (['scoped-recent','short-text','directory','remove-directory','reader','remove-reader'].includes(target)) {
           const now=Date.now();
           const collectors=[...sessions.values()].filter(s=>s.recordingEnabled && s.mode==='collector');
           if (activeCollectorPreviewSession() || !collectors.some(s=>s.lastCollectorHeartbeatAt>=now-COLLECTOR_HEARTBEAT_STALE_MS)
@@ -3077,7 +3077,10 @@ const server = createServer(async (request, response) => {
           if (eventStore.directoryWork || eventStore.shortSearchIndexPromise || eventStore.scopedRecentIndexPromise || eventStore.listenerSearchIndexPromise || eventStore.scopedCoinsIndexPromise) {
             sendJson(response,409,{error:'索引作業中です'});return;
           }
-          if (target==='directory'||target==='remove-directory') {
+          if (target==='reader'||target==='remove-reader') {
+            await eventStore.configureReader(target==='reader');
+            listenerPageCache.clear();
+          } else if (target==='directory'||target==='remove-directory') {
             const quiet=()=>!activeCollectorPreviewSession() && [...sessions.values()].every(s=>
               s.mode!=='collector'||(!s.pendingDatabaseEvents.length && !(s.lastCollectorEventAt>=Date.now()-180000)));
             eventStore.startDirectory(quiet,target==='remove-directory');
@@ -3093,7 +3096,7 @@ const server = createServer(async (request, response) => {
         })().catch(() => {});
         sendJson(response, started ? 202 : 200, {started, ...(await eventStore.listenerSearchIndexProgress())});
       } else {
-        sendJson(response, 200, {...await eventStore.listenerSearchIndexProgress(),directory:eventStore.directory});
+        sendJson(response, 200, {...await eventStore.listenerSearchIndexProgress(),directory:eventStore.directory,reader:eventStore.reader?.status});
       }
     } catch {
       sendJson(response, 503, {error:"索引の進行状況を取得できません。記録は変更していません"});

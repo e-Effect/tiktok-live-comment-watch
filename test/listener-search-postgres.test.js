@@ -5,6 +5,8 @@ import {PGlite} from '@electric-sql/pglite';
 import {pg_trgm} from '@electric-sql/pglite/contrib/pg_trgm';
 import {EventStore} from '../lib/event-store.js';
 import {directorySchema,directoryBatch,publishDirectory,directoryReady,removeDirectory} from '../lib/ledger-directory.js';
+import {installReader} from '../lib/ledger-reader.js';
+import {createLocalLedger} from '../lib/ledger-local.js';
 import {classifyLurker} from '../lib/lurker-classification.js';
 import {screenshotRecordsSchema} from '../lib/screenshot-records.js';
 
@@ -38,12 +40,21 @@ test('compact ledger matches legacy pages across scopes, tie breaks, counts and 
   await db.exec("UPDATE listeners SET notes='concurrent' WHERE user_id='2'; DELETE FROM listeners WHERE user_id='28'");
   await db.query(directoryBatch,['(0,0)','(1000,0)']);
   await db.exec(publishDirectory);
+  await db.exec(installReader);
   assert.equal((await db.query(directoryReady)).rows[0].ready,true);
   await db.exec(`UPDATE listeners SET latest_nickname='新名',notes='変更' WHERE user_id='4';
     DELETE FROM listeners WHERE user_id='25';
     INSERT INTO listeners(user_id,first_seen_at,last_seen_at,notes) VALUES ('new',now(),now(),'変更');`);
   const store=new EventStore();store.ready=true;store.pool=db;
   const ids=page=>page.items.map(row=>[row.userId,row.coins,row.visits,row.nickname]);
+  const local=createLocalLedger();
+  t.after(()=>local.close());
+  const arrays=async sql=>(await db.query(sql,[],{rowMode:'array'})).rows;
+  local.apply([],await arrays(`SELECT user_id,needle,extract(epoch from first_seen_at)*1000000,
+    extract(epoch from last_seen_at)*1000000,profile_follower_count,profile_following_count,
+    is_blocked::int,needs_attention::int,welcome_notice::int FROM ledger_ready_v1`),
+    await arrays(`SELECT user_id,lower(stream_username),extract(epoch from first_seen_at)*1000000,
+      extract(epoch from last_seen_at)*1000000,visit_count,comment_count,gift_count,gift_coins,share_count FROM listener_stream_stats`));
   for(const username of ['','X','y','none']) for(const filter of [
     ...sorts.map(sort=>({sort,search:'user_'})),...sorts.map(sort=>({sort})),
     {search:'変更'},{search:'concurrent'},{search:'オ'},{search:'％'},{search:'フォロワー10人以下'},{attention:'yes'},
@@ -52,12 +63,18 @@ test('compact ledger matches legacy pages across scopes, tie breaks, counts and 
   ]){
     const options={username,...filter};
     store.directory.state='disabled';
+    store.reader=null;
     const expected=await store.listeners({...options,limit:100});
     store.directory.state='ready';
     const page=await store.listeners({...options,limit:6});
     assert.deepEqual(ids(page),ids(expected).slice(0,6),JSON.stringify(options));
     assert.equal(page.hasMore,expected.items.length>6);
     if(!page.totalPending)assert.equal(page.total,expected.total,JSON.stringify(options));
+    store.reader={find:o=>local.page({...o,username:o.username.toLowerCase(),search:o.search.toLowerCase()})};
+    const accelerated=await store.listeners({...options,limit:6});
+    assert.deepEqual(ids(accelerated),ids(expected).slice(0,6),JSON.stringify(options));
+    assert.equal(accelerated.hasMore,expected.items.length>6);
+    if(!accelerated.totalPending)assert.equal(accelerated.total,expected.total,JSON.stringify(options));
   }
   await db.exec(removeDirectory);
   assert.equal((await db.query(directoryReady)).rows[0].ready,false);
