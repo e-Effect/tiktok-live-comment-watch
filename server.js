@@ -107,6 +107,7 @@ const welcomeAlerts = new WelcomeAlerts();
 const screenshotWatch = new ScreenshotWatch();
 const previousCommentNote = createPreviousNoteService();
 const lookupCollectorLiveRoom = createCollectorLiveRoomLookup();
+let associationProbeAfter = 0;
 const liveAi = new LiveAiAssist({
   onReady: id => sessions.get(id)?.broadcast('ai_ready', {}),
   apiKey: globalThis.process?.env?.LIVE_AI_DISABLED === 'true' ? '' : globalThis.process?.env?.OPENAI_API_KEY || ''
@@ -3058,6 +3059,22 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  if (url.pathname === '/api/listeners/association-check' && request.method === 'POST') {
+    if (!requireListenerAdmin(request,response)) return;
+    if (!liveAi.apiKey) return sendJson(response,503,{error:'AI未設定'});
+    liveAi.trimCalls();
+    const now=Date.now();
+    if (now<associationProbeAfter || liveAi.backoffUntil>now ||
+        liveAi.calls.length+3>liveAi.maxDailyCalls ||
+        liveAi.calls.filter(at=>now-at<3600000).length+3>liveAi.maxHourlyCalls)
+      return sendJson(response,429,{error:'テストはしばらくお待ちください'});
+    associationProbeAfter=now+3600000;
+    liveAi.calls.push(now,now,now);
+    try { sendJson(response,200,{results:await liveAi.checkAssociation()}); }
+    catch { sendJson(response,503,{error:'連想テストに失敗しました'}); }
+    return;
+  }
+
   if (url.pathname === "/api/listeners/search-index" && ["GET", "POST"].includes(request.method)) {
     if (!requireListenerAdmin(request, response)) return;
     try {
@@ -3421,7 +3438,9 @@ const server = createServer(async (request, response) => {
       } else {
         try {
           const body = await readBody(request);
-          if (body.quiz !== undefined && typeof body.quiz !== 'boolean') {
+          if ((body.association !== undefined && typeof body.association !== 'boolean') || (body.association && body.quiz)) {
+            sendJson(response,400,{error:'連想ゲームの設定が不正です。'});
+          } else if (body.quiz !== undefined && typeof body.quiz !== 'boolean') {
             sendJson(response, 400, { error: 'クイズモードの値が不正です。' });
           } else if (typeof body.enabled !== 'boolean') {
             sendJson(response, 400, { error: 'enabledは真偽値で指定してください。' });
@@ -3430,7 +3449,7 @@ const server = createServer(async (request, response) => {
           } else if (body.enabled && session.stoppedAt) {
             sendJson(response, 409, { error: '次の配信でAI補足を開始します。' });
           } else {
-            sendJson(response, 200, liveAi.configure(session.id, body.enabled, body.mode, body.quiz));
+            sendJson(response, 200, liveAi.configure(session.id, body.enabled, body.mode, body.quiz, body.association));
           }
         } catch {
           sendJson(response, 400, { error: 'AI補足の設定を読み取れませんでした。' });

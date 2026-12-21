@@ -30,7 +30,7 @@ function writeWithRuby(node, value, terms) {
   }
 }
 
-export function renderAssistItems(root, items, document = root.ownerDocument) {
+export function renderAssistItems(root, items, document = root.ownerDocument, game = false) {
   const fragment = document.createDocumentFragment();
   for (const item of items) {
     const article = document.createElement('article');
@@ -42,6 +42,29 @@ export function renderAssistItems(root, items, document = root.ownerDocument) {
     const time = document.createElement('time');
     time.textContent = new Date(item.at).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
     header.append(type, time);
+    if (item.kind === 'association') {
+      article.className = 'ai-note ai-chain';
+      type.className = 'ai-author';
+      type.textContent = item.nickname || '匿名';
+      const prompt = document.createElement('p');
+      prompt.className = 'ai-prompt';
+      prompt.textContent = item.comment;
+      const path = document.createElement('p');
+      path.className = 'ai-path';
+      item.words.forEach((word,index)=>{
+        if (index) {
+          const arrow = document.createElement('b');
+          arrow.textContent = ' → ';
+          path.append(arrow);
+        }
+        const part = document.createElement('span');
+        part.textContent = word;
+        path.append(part);
+      });
+      article.append(header,prompt,path);
+      fragment.append(article);
+      continue;
+    }
     const title = document.createElement('h3');
     const supplied = readGlossary(item.reading);
     const terms = [...commonReadings, ...supplied].sort((a,b) => b[1].length - a[1].length);
@@ -72,7 +95,7 @@ export function renderAssistItems(root, items, document = root.ownerDocument) {
   if (!items.length) {
     const empty = document.createElement('p');
     empty.className = 'empty';
-    empty.textContent = '補足が必要なコメントを待っています。';
+    empty.textContent = game ? '「〇〇 → 〇〇」のお題を待っています。' : '補足が必要なコメントを待っています。';
     fragment.append(empty);
   }
   root.replaceChildren(fragment);
@@ -84,6 +107,8 @@ export function setupLiveAiAssist({ root, fetchImpl = fetch, storage = localStor
   const status = root.querySelector('#aiAssistStatus');
   const toggle = root.querySelector('#aiAssistEnabled');
   const quiz = root.querySelector('#aiQuizMode');
+  const game = root.querySelector('#aiAssociation');
+  let requestedGame;
   let requestedQuiz;
   const keyForm = root.querySelector('#aiAssistKeyForm');
   const keyInput = root.querySelector('#aiAssistKey');
@@ -143,7 +168,7 @@ export function setupLiveAiAssist({ root, fetchImpl = fetch, storage = localStor
     try {
       const ended = Boolean(session.stoppedAt) || ['stopped', 'ended'].includes(session.status);
       let data = await request(configuredGeneration === current || ended ? 'GET' : 'POST',
-        configuredGeneration === current || ended ? null : { enabled: toggle.checked, mode: selectedMode, quiz: requestedQuiz }, activeController.signal);
+        configuredGeneration === current || ended ? null : { enabled: toggle.checked, mode: selectedMode, quiz: requestedQuiz, association: requestedGame }, activeController.signal);
       if (current !== generation) return;
       // Only version zero is an unconfigured server state, not another viewer's OFF command.
       if (!ended && data.version === 0 && !data.enabled && (toggle.checked || data.mode !== selectedMode)) {
@@ -152,6 +177,13 @@ export function setupLiveAiAssist({ root, fetchImpl = fetch, storage = localStor
       }
       configuredGeneration = current;
       requestedQuiz = undefined;
+      requestedGame = undefined;
+      const switched = game && game.dataset.active !== String(Boolean(data.association));
+      if (game) {
+        game.dataset.active = String(Boolean(data.association));
+        game.checked = Boolean(data.association) && !ended;
+        game.disabled = ended || !data.enabled || !data.configured;
+      }
       if (quiz) { quiz.checked = Boolean(data.quiz) && !ended; quiz.disabled = ended || !data.enabled || !data.configured; }
       keyForm.hidden = true;
       if (!ended && Object.hasOwn(AI_MODE_LABELS, data.mode) && selectedMode !== data.mode) {
@@ -160,20 +192,28 @@ export function setupLiveAiAssist({ root, fetchImpl = fetch, storage = localStor
         syncMode();
       }
       setModeStatus(ended ? '次の配信に適用' : data.configured ? '適用済み' : 'APIキー未設定');
-      const stateText = ended ? '配信終了' : !data.enabled ? '停止中' : data.pending ? `補足を確認中 · ${data.pending}件` : '自動補足 ON';
-      const appliedLabel = AI_MODE_LABELS[data.mode] || '';
+      const stateText = ended ? '配信終了' : !data.enabled ? '停止中' : data.association
+        ? (data.pending ? `連想中 · ${data.pending}件` : 'お題待ち')
+        : data.pending ? `補足を確認中 · ${data.pending}件` : '自動補足 ON';
+      const appliedLabel = data.association ? '連想ゲーム・即答' : AI_MODE_LABELS[data.mode] || '';
       status.textContent = !data.configured ? 'APIキー未設定' : data.error || `${stateText}${appliedLabel ? ` · ${appliedLabel}` : ''}`;
       usage.textContent = `直近24h ${data.dailyCalls} / ${data.dailyLimit} 回${data.skipped ? ` · 省略 ${data.skipped}件` : ''}`;
       if (lastVersion !== data.version) {
         lastVersion = data.version;
         const oldTop = list.scrollTop;
         const oldHeight = list.scrollHeight;
-        renderAssistItems(list, data.items || []);
-        if (oldTop > 40) list.scrollTop = oldTop + list.scrollHeight - oldHeight;
+        renderAssistItems(list, data.items || [], list.ownerDocument, data.association);
+        if (switched) list.scrollTop=0;
+        else if (oldTop > 40) list.scrollTop = oldTop + list.scrollHeight - oldHeight;
       }
     } catch (error) {
       if (current !== generation) return;
       retry = error.message !== 'auth';
+      if (!retry) {
+        lastVersion=null;
+        renderAssistItems(list,[]);
+        for (const control of [quiz,game]) if (control) control.disabled=true;
+      }
       keyForm.hidden = error.message !== 'auth' || !toggle.checked;
       status.textContent = error.message === 'auth' ? '管理キーで接続' : 'AI補足は再接続待ち';
       setModeStatus(error.message === 'auth' ? '管理キーで接続' : '未反映・再接続待ち');
@@ -193,8 +233,16 @@ export function setupLiveAiAssist({ root, fetchImpl = fetch, storage = localStor
     void refresh();
   });
   quiz?.addEventListener('change', () => {
+    requestedGame = false;
     requestedQuiz = quiz.checked;
     quiz.disabled = true;
+    cancel();
+    void refresh();
+  });
+  game?.addEventListener('change', () => {
+    requestedGame = game.checked;
+    requestedQuiz = false;
+    game.disabled = true;
     cancel();
     void refresh();
   });
@@ -233,7 +281,10 @@ export function setupLiveAiAssist({ root, fetchImpl = fetch, storage = localStor
   }, setSession(next) {
     if (session?.id === next?.id && session?.status === next?.status && session?.stoppedAt === next?.stoppedAt) return;
     const changedId = session?.id !== next?.id;
-    if (changedId) { requestedQuiz = undefined; if (quiz) { quiz.checked = false; quiz.disabled = true; } }
+    if (changedId) {
+      requestedQuiz = requestedGame = undefined;
+      for (const control of [quiz,game]) if (control) { control.checked = false; control.disabled = true; }
+    }
     cancel();
     session = next;
     if (changedId) { lastVersion = null; renderAssistItems(list, []); usage.textContent = ''; }

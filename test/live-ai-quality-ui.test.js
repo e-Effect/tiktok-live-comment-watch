@@ -24,6 +24,21 @@ function choose({ dom, doc }, mode) {
 }
 const reply = (mode = 'fast') => ({ ok: true, status: 200, json: async () => ({ configured: true, enabled: true, mode, version: 1, items: [], dailyCalls: 0, dailyLimit: 600 }) });
 
+test('selecting association shows a private chain and turns off quiz',async t=>{
+  const fx=fixture(t,async (_,opts)=>{
+    const body=JSON.parse(opts.body);
+    return {ok:true,status:200,json:async()=>({configured:true,enabled:true,mode:'fast',
+      quiz:!body.association, association:body.association,version:body.association?2:1,items:body.association?
+        [{kind:'association',nickname:'投稿者',comment:'車 -> 花',words:['車','ドライブ','花'],at:Date.now()}]:[]})};
+  });
+  fx.ui.setSession({id:'live'});await tick();
+  fx.doc.querySelector('#aiAssociation').click();await tick();
+  assert.equal(fx.doc.querySelector('#aiQuizMode').checked,false);
+  assert.equal(fx.doc.querySelector('.ai-author').textContent,'投稿者');
+  assert.equal(fx.doc.querySelector('.ai-prompt').textContent,'車 -> 花');
+  assert.equal(fx.doc.querySelector('.ai-path').textContent,'車 → ドライブ → 花');
+});
+
 test('ready signal coalesces during initial configuration and immediately fetches privately', async t => {
   const calls = [], jobs = new Map();
   const fx = fixture(t, (url, opts) => new Promise(resolve => calls.push({url, opts, resolve})));
