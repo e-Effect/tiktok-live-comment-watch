@@ -13,7 +13,7 @@ test("default listener pages aggregate only the selected hundred listeners", () 
   assert.match(eventStoreSource, /FROM page p LEFT JOIN LATERAL/);
   assert.match(eventStoreSource, /WHERE s\.user_id = p\.user_id/);
   assert.match(eventStoreSource, /return listenerPageResult\(fastResult.rows, boundedLimit, boundedOffset\)/);
-  const fastPath = eventStoreSource.match(/if \(fastOrderBy\) \{([\s\S]*?)\n    const result = await this\.pool\.query/);
+  const fastPath = eventStoreSource.match(/if \(fastOrderBy && !directory\) \{([\s\S]*?)\n    const result = await this\.pool\.query/);
   assert.ok(fastPath, "default listener fast path should exist");
   assert.doesNotMatch(fastPath[1], /COUNT\(\*\) OVER\(\)/);
   assert.doesNotMatch(fastPath[1], /this\.listenerCount\(/);

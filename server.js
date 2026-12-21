@@ -3067,17 +3067,22 @@ const server = createServer(async (request, response) => {
           return;
         }
         const target=url.searchParams.get('target');
-        if (target === 'scoped-recent' || target === 'short-text') {
+        if (['scoped-recent','short-text','directory','remove-directory'].includes(target)) {
           const now=Date.now();
           const collectors=[...sessions.values()].filter(s=>s.recordingEnabled && s.mode==='collector');
           if (activeCollectorPreviewSession() || !collectors.some(s=>s.lastCollectorHeartbeatAt>=now-COLLECTOR_HEARTBEAT_STALE_MS)
             || collectors.some(s=>s.lastCollectorEventAt>=now-180000 || s.pendingDatabaseEvents.length)) {
             sendJson(response,409,{error:'配信外の受信待機中に実行してください'});return;
           }
-          if (eventStore.shortSearchIndexPromise || eventStore.scopedRecentIndexPromise || eventStore.listenerSearchIndexPromise || eventStore.scopedCoinsIndexPromise) {
+          if (eventStore.directoryWork || eventStore.shortSearchIndexPromise || eventStore.scopedRecentIndexPromise || eventStore.listenerSearchIndexPromise || eventStore.scopedCoinsIndexPromise) {
             sendJson(response,409,{error:'索引作業中です'});return;
           }
-          void eventStore.initializeListenerSearchIndex(eventStore.pool,target==='short-text'?'short':'recent').catch(()=>{});
+          if (target==='directory'||target==='remove-directory') {
+            const quiet=()=>!activeCollectorPreviewSession() && [...sessions.values()].every(s=>
+              s.mode!=='collector'||(!s.pendingDatabaseEvents.length && !(s.lastCollectorEventAt>=Date.now()-180000)));
+            eventStore.startDirectory(quiet,target==='remove-directory');
+            listenerPageCache.clear();
+          } else void eventStore.initializeListenerSearchIndex(eventStore.pool,target==='short-text'?'short':'recent').catch(()=>{});
           sendJson(response,202,{started:true,target});return;
         }
         const started = !eventStore.listenerSearchIndexPromise && !eventStore.scopedCoinsIndexPromise
@@ -3088,7 +3093,7 @@ const server = createServer(async (request, response) => {
         })().catch(() => {});
         sendJson(response, started ? 202 : 200, {started, ...(await eventStore.listenerSearchIndexProgress())});
       } else {
-        sendJson(response, 200, await eventStore.listenerSearchIndexProgress());
+        sendJson(response, 200, {...await eventStore.listenerSearchIndexProgress(),directory:eventStore.directory});
       }
     } catch {
       sendJson(response, 503, {error:"索引の進行状況を取得できません。記録は変更していません"});
