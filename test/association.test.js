@@ -20,6 +20,10 @@ const reply=text=>({ok:true,json:async()=>({status:'completed',output:[{content:
 
 test('association: examples, arrows, strict two endpoints and plain output only',()=>{
   assert.deepEqual(topicOf('いちご➞いす'),['いちご','いす']);
+  for (const mark of ['▶︎','▶️','▶','▷','▸','▹','►','▻']) {
+    assert.deepEqual(topicOf('いちご'+mark+'いす'),['いちご','いす']);
+  }
+  for (const bad of ['▶︎再生','いちご▶','いちご▶︎いす→車','左◀右']) assert.equal(topicOf(bad),undefined);
   for(const arrow of ['➡','➡️','→','⇒','->','－＞','➞','➝','➟','➜','➔','➤','⇨','⮕','⟹','=>','＝＞']) assert.deepEqual(topicOf(' 車 '+arrow+'　たこ焼き '),['車','たこ焼き']);
   for(const bad of ['いちご➞いす→車','➞いす','いちご➞','左←右','A>B']) assert.equal(topicOf(bad),undefined);
   for(const bad of ['こんにちは','→','→花','花→','花→空→海','A -> B?','https://x→海']) assert.equal(topicOf(bad),undefined);
