@@ -55,7 +55,7 @@ test('private probe does not touch real sessions and charges only three requests
   let n=0;
   const ai=new LiveAiAssist({apiKey:'fixture',fetchImpl:async()=>{n++;return reply('黄色')}});
   const rows=await ai.checkAssociation();
-  assert.equal(rows.length,8);assert.equal(n,3);assert.equal(ai.states.size,0);
+  assert.equal(rows.length,11);assert.equal(n,3);assert.equal(ai.states.size,0);
   ai.dispose();
 });
 test('everyday links work in reverse and keep unknown and far topics for AI',()=>{
