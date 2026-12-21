@@ -29,12 +29,13 @@ test('selecting association shows a private chain and turns off quiz',async t=>{
     const body=JSON.parse(opts.body);
     return {ok:true,status:200,json:async()=>({configured:true,enabled:true,mode:'fast',
       quiz:!body.association, association:body.association,version:body.association?2:1,items:body.association?
-        [{kind:'association',nickname:'投稿者',comment:'車 -> 花',words:['車','ドライブ','花'],at:Date.now()}]:[]})};
+        [{kind:'association',nickname:'投稿者',comment:'車 -> 花',words:['車','ドライブ','花'],at:Date.now()}]:[],
+      modeLabel:body.association?'GPT-6.3 Astra（中）':'1. 即答'})};
   });
   fx.ui.setSession({id:'live'});await tick();
   fx.doc.querySelector('#aiAssociation').click();await tick();
   assert.equal(fx.doc.querySelector('#aiQuizMode').checked,false);
-  assert.match(fx.doc.querySelector('#aiAssistStatus').textContent,/連想ゲーム・4\. Terra標準/);
+  assert.match(fx.doc.querySelector('#aiAssistStatus').textContent,/連想ゲーム・GPT-6\.3 Astra（中）/);
   assert.equal(fx.doc.querySelector('.ai-author').textContent,'投稿者');
   assert.equal(fx.doc.querySelector('.ai-prompt').textContent,'車 -> 花');
   assert.equal(fx.doc.querySelector('.ai-path').textContent,'車 → ドライブ → 花');
