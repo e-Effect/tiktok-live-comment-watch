@@ -2,6 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {LiveAiAssist} from '../lib/live-ai-assist.js';
 import {topicOf, middleOf, seeds, everydayPath} from '../lib/association.js';
+import {techniques, playbook} from '../lib/association-playbook.js';
+
+test('association playbook uses distinct, renderable examples and keeps the single-answer contract',()=>{
+  const lines=techniques.flatMap(([,examples])=>examples);
+  assert.ok(lines.length>=50 && lines.length<=100);
+  assert.equal(new Set(lines).size,lines.length);
+  for (const line of lines) {
+    const words=line.split('→');
+    assert.deepEqual(middleOf(line,[words[0],words.at(-1)]),words.slice(1,-1));
+    assert.ok(playbook.includes(line));
+  }
+});
 
 const tick=()=>new Promise(r=>setImmediate(r));
 const reply=text=>({ok:true,json:async()=>({status:'completed',output:[{content:[{type:'output_text',text}]}]})});
@@ -20,6 +32,8 @@ test('association: examples, arrows, strict two endpoints and plain output only'
   assert.equal(ai.calls.length,0);
   ai.submit('s',{text:'花火 ⇒ 図書館',at:Date.now()});
   assert.deepEqual(ai.snapshot('s').items[0].words,['花火','夏休み','読書感想文','図書館']);
+  ai.submit('s',{text:'ほうれん草 → 自転車',at:Date.now()});
+  assert.deepEqual(ai.snapshot('s').items[0].words,['ほうれん草','鉄分','鉄','自転車']);
   assert.equal(ai.calls.length,0);
   ai.dispose();
 });
@@ -37,6 +51,8 @@ test('association: no batching, coalesce same topic, keep authors private, cance
   assert.equal(calls[0].body.model,'gpt-6.1-terra');
   assert.equal(calls[0].body.reasoning.effort,'low');
   assert.equal(calls[0].body.max_output_tokens,3200);
+  assert.equal(calls[0].body.instructions,playbook);
+  assert.match(playbook,/ほうれん草→鉄分→鉄→自転車/);
   assert.equal(ai.snapshot('s').modeLabel,'4. Terra標準');
   assert.throws(()=>middleOf('一→二→三→四→五→六',['A','B']));
   assert.deepEqual(JSON.parse(calls[0].body.input),{start:'Ａ',goal:'海'});
