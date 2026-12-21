@@ -132,7 +132,7 @@ test("database outages reconnect and queue realtime events without full snapshot
   assert.match(durability, /eventStore\.status\(\)\.ready && this\.pendingDatabaseEvents\.length === 0/);
   assert.match(serverSource, /this\.persistenceQueues = \{ critical: \[\], background: \[\] \}/);
   assert.match(serverSource, /CRITICAL_PERSISTENCE_TYPES\.has\(event\?\.type\)/);
-  assert.match(serverSource, /this\.persistenceQueues\.critical\.shift\(\) \|\| this\.persistenceQueues\.background\.shift\(\)/);
+  assert.match(serverSource, /for \(const lane of \['critical','background'\]\)/);
   assert.match(serverSource, /eventStore\.recordEvent\(this, event\)/);
   assert.match(collectorSource, /\$delivery\.durable -ne \$true/);
   assert.match(collectorSource, /function Start-CollectorDelivery/);

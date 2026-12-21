@@ -212,6 +212,7 @@ class LiveSession extends EventEmitter {
     this.persistencePromises = new Set();
     this.persistenceQueues = { critical: [], background: [] };
     this.persistenceWorkerPromise = null;
+    this.activeWrites = new Map();
     this.collectorDiagnostics = null;
     this.ingestionStats = {
       accepted: 0,
@@ -1099,32 +1100,50 @@ class LiveSession extends EventEmitter {
     this.drainPersistenceQueue();
   }
 
+  async persistQueuedEvent(event) {
+    event.persistenceStartedAt = Date.now();
+    const stored = await eventStore.recordEvent(this, event).catch(() => false);
+    event.persistedAt = Date.now();
+    if (!stored) return this.queueDatabaseEvent(event);
+    this.noteIngestion("stored", event.type);
+    this.notePipelineLatency(event);
+    if (event.type === 'room_user_visit') {
+      const user = this.userStats.get(event.userId);
+      if (user) this.recordVisit(user,event.at,'roomUser');
+    }
+    cacheListenerAvatar(event.userId, event.avatarUrl).catch(() => {});
+  }
+
   drainPersistenceQueue() {
+    // One write per lane, never two updates to the same listener. A newly
+    // arrived critical event can start even while the other lane is waiting.
+    const launch = () => {
+      if (!eventStore.status().ready) return;
+      for (const lane of ['critical','background']) {
+        const queue = this.persistenceQueues[lane];
+        const event = queue[0];
+        if (!event || this.activeWrites.has(lane)) continue;
+        const other = this.activeWrites.get(lane === 'critical' ? 'background' : 'critical')?.event;
+        if (other && (!other.userId || !event.userId || other.userId === event.userId ||
+          (other.uniqueId && event.uniqueId && other.uniqueId.toLowerCase() === event.uniqueId.toLowerCase()))) continue;
+        queue.shift();
+        const promise = this.persistQueuedEvent(event).finally(() => {
+          this.activeWrites.delete(lane);
+          launch();
+        });
+        this.activeWrites.set(lane, {event, promise});
+        this.trackPersistence(promise);
+      }
+    };
+    launch();
     if (this.persistenceWorkerPromise) return this.persistenceWorkerPromise;
     const worker = (async () => {
-      while (this.persistenceQueues.critical.length || this.persistenceQueues.background.length) {
-        const event = this.persistenceQueues.critical.shift() || this.persistenceQueues.background.shift();
-        if (!eventStore.status().ready) {
-          this.queueDatabaseEvent(event);
-          for (const queued of [...this.persistenceQueues.critical, ...this.persistenceQueues.background]) {
-            this.queueDatabaseEvent(queued);
-          }
-          this.persistenceQueues.critical.length = 0;
-          this.persistenceQueues.background.length = 0;
-          break;
-        }
-        event.persistenceStartedAt = Date.now();
-        const stored = await eventStore.recordEvent(this, event).catch(() => false);
-        event.persistedAt = Date.now();
-        if (!stored) this.queueDatabaseEvent(event);
-        else {
-          this.noteIngestion("stored", event.type);
-          this.notePipelineLatency(event);
-          if(event.type==='room_user_visit'){
-            const user=this.userStats.get(event.userId);
-            if(user)this.recordVisit(user,event.at,'roomUser');
-          }
-          cacheListenerAvatar(event.userId, event.avatarUrl).catch(() => {});
+      while (this.activeWrites.size) {
+        await Promise.allSettled([...this.activeWrites.values()].map(item => item.promise));
+      }
+      if (!eventStore.status().ready) {
+        for (const queue of Object.values(this.persistenceQueues)) {
+          for (const queued of queue.splice(0)) this.queueDatabaseEvent(queued);
         }
       }
     })();
@@ -1319,6 +1338,7 @@ class LiveSession extends EventEmitter {
         printer: cleanText(receipt.printer, 100),
         tikfinity: cleanText(receipt.tikfinity, 40),
         queueCount: Math.max(0, Number(receipt.queueCount) || 0),
+        unconfirmed: Math.max(-1, Number(receipt.unconfirmed) || 0),
         sharedReceiptPendingCount: Math.max(0, Number(receipt.sharedReceiptPendingCount) || 0),
         lastPrintAt: cleanText(receipt.lastPrintAt, 80),
         lastPrintError: cleanText(receipt.lastPrintError, 300),

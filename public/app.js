@@ -1685,6 +1685,9 @@ function renderReceiptState(receipt) {
   } else if (receipt.lastPrintError || !receipt.printerReady) {
     state = "error";
     label = "印刷要確認・待ち " + count + "件";
+  } else if (receipt.unconfirmed) {
+    state = "retry";
+    label = receipt.unconfirmed < 0 ? "印刷履歴 照合不可" : "印刷未確認 " + receipt.unconfirmed + "件";
   }
   if (el.textContent !== label) {
     el.dataset.state = state;

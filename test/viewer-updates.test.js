@@ -116,4 +116,7 @@ test('the actual viewer boots and renders live comments with incremental updates
     vm.runInContext('renderReceiptState(auditReceipt)',dom.getInternalVMContext());
     assert.equal(status.textContent,label);
   }
+  dom.window.auditReceipt.unconfirmed=2;
+  vm.runInContext('renderReceiptState(auditReceipt)',dom.getInternalVMContext());
+  assert.equal(status.textContent,'印刷未確認 2件');
 });
