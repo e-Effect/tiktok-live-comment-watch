@@ -36,6 +36,8 @@ test('association: examples, arrows, strict two endpoints and plain output only'
   assert.deepEqual(ai.snapshot('s').items[0].words,['ほうれん草','鉄分','鉄','自転車']);
   ai.submit('s',{text:'リモコン ➡ 子ども',at:Date.now()});
   assert.deepEqual(ai.snapshot('s').items[0].words,['リモコン','ボタン','押す','ブランコ','子ども']);
+  ai.submit('s',{text:'エアコン -> 段ボール',at:Date.now()});
+  assert.deepEqual(ai.snapshot('s').items[0].words,['エアコン','風','送る','荷物','段ボール']);
   assert.equal(ai.calls.length,0);
   ai.dispose();
 });
@@ -56,6 +58,8 @@ test('association: no batching, coalesce same topic, keep authors private, cance
   assert.equal(calls[0].body.instructions,playbook);
   assert.match(playbook,/ほうれん草→鉄分→鉄→自転車/);
   assert.match(playbook,/ボタンを押す／ブランコを押す/);
+  assert.match(playbook,/同じ動詞が使えるだけでは不合格/);
+  assert.match(playbook,/不合格：エアコン→切る→段ボール/);
   assert.match(playbook,/電話→かける→メガネ→目/);
   assert.equal(ai.snapshot('s').modeLabel,'GPT-6.3 Astra（中）');
   assert.equal(ai.snapshot('s').model,'gpt-6.3-astra');
