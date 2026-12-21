@@ -34,6 +34,7 @@ test('selecting association shows a private chain and turns off quiz',async t=>{
   fx.ui.setSession({id:'live'});await tick();
   fx.doc.querySelector('#aiAssociation').click();await tick();
   assert.equal(fx.doc.querySelector('#aiQuizMode').checked,false);
+  assert.match(fx.doc.querySelector('#aiAssistStatus').textContent,/連想ゲーム・4\. Terra標準/);
   assert.equal(fx.doc.querySelector('.ai-author').textContent,'投稿者');
   assert.equal(fx.doc.querySelector('.ai-prompt').textContent,'車 -> 花');
   assert.equal(fx.doc.querySelector('.ai-path').textContent,'車 → ドライブ → 花');

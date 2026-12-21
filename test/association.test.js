@@ -18,6 +18,9 @@ test('association: examples, arrows, strict two endpoints and plain output only'
     assert.deepEqual(ai.snapshot('s').items[0].words,[a,...mid,b]);
   }
   assert.equal(ai.calls.length,0);
+  ai.submit('s',{text:'花火 ⇒ 図書館',at:Date.now()});
+  assert.deepEqual(ai.snapshot('s').items[0].words,['花火','夏休み','読書感想文','図書館']);
+  assert.equal(ai.calls.length,0);
   ai.dispose();
 });
 
@@ -31,13 +34,18 @@ test('association: no batching, coalesce same topic, keep authors private, cance
   assert.equal(calls.length,0);
   send('Ａ ⇒ 海');send('Ａ->海','別人');send('牛→時計');
   assert.equal(calls.length,2);
-  assert.equal(calls[0].body.reasoning.effort,'none');
+  assert.equal(calls[0].body.model,'gpt-6.1-terra');
+  assert.equal(calls[0].body.reasoning.effort,'low');
+  assert.equal(calls[0].body.max_output_tokens,3200);
+  assert.equal(ai.snapshot('s').modeLabel,'4. Terra標準');
+  assert.throws(()=>middleOf('一→二→三→四→五→六',['A','B']));
   assert.deepEqual(JSON.parse(calls[0].body.input),{start:'Ａ',goal:'海'});
   calls[0].resolve(reply('波'));await tick();
   send('Ａ➡海','再度');
   assert.equal(calls.length,2);
   assert.deepEqual(ai.snapshot('s').items.map(i=>i.nickname),['再度','別人','秘密']);
   ai.configure('s',true,'smart',true,false);
+  assert.equal(ai.snapshot('s').modeLabel,'5. Terra熟考');
   calls[1].resolve(reply('牛乳'));await tick();
   assert.equal(ai.snapshot('s').items.length,0);
   assert.equal(ai.configure('s',true,'smart',false,true).items.length,3);
@@ -47,7 +55,7 @@ test('private probe does not touch real sessions and charges only three requests
   let n=0;
   const ai=new LiveAiAssist({apiKey:'fixture',fetchImpl:async()=>{n++;return reply('黄色')}});
   const rows=await ai.checkAssociation();
-  assert.equal(rows.length,8);assert.equal(n,3);assert.equal(ai.states.size,0);
+  assert.equal(rows.length,11);assert.equal(n,3);assert.equal(ai.states.size,0);
   ai.dispose();
 });
 test('everyday links work in reverse and keep unknown and far topics for AI',()=>{
