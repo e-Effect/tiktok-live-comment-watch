@@ -18,6 +18,9 @@ test('association: examples, arrows, strict two endpoints and plain output only'
     assert.deepEqual(ai.snapshot('s').items[0].words,[a,...mid,b]);
   }
   assert.equal(ai.calls.length,0);
+  ai.submit('s',{text:'花火 ⇒ 図書館',at:Date.now()});
+  assert.deepEqual(ai.snapshot('s').items[0].words,['花火','夏休み','読書感想文','図書館']);
+  assert.equal(ai.calls.length,0);
   ai.dispose();
 });
 
