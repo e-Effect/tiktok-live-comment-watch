@@ -4,6 +4,28 @@ import { readFile } from "node:fs/promises";
 import { EventStore } from "../lib/event-store.js";
 
 const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
+test('slow background writes do not block other listeners; same identity stays serialized',async()=>{
+  const started=[];
+  let release;
+  const slow=new Promise(resolve=>{release=resolve});
+  const store={status:()=>({ready:true}),recordEvent:async(_,event)=>{
+    started.push(event.id);
+    return event.id===1?slow:true;
+  }};
+  const methods=source.slice(source.indexOf('  enqueuePersistence(event) {'),source.indexOf('  async awaitCollectorDurability()'));
+  const Session=new Function('eventStore','cacheListenerAvatar','CRITICAL_PERSISTENCE_TYPES',
+    `return class { ${methods} noteIngestion(){} notePipelineLatency(){} }`)(store,async()=>{},new Set(['gift']));
+  const session=Object.assign(new Session(),{persistenceQueues:{critical:[],background:[]},activeWrites:new Map(),persistencePromises:new Set()});
+  session.enqueuePersistence({type:'like',userId:'1',id:1});
+  session.enqueuePersistence({type:'gift',userId:'2',id:2});
+  session.enqueuePersistence({type:'gift',userId:'1',id:3});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(started,[1,2]);
+  release(true);
+  await session.persistenceWorkerPromise;
+  assert.deepEqual(started,[1,2,3]);
+  assert.equal(session.activeWrites.size,0);
+});
 function sessionHarness(store) {
   const methods = source.slice(source.indexOf("  async awaitCollectorDurability()"), source.indexOf("  persistSession(options)"));
   const Harness = new Function("eventStore", `return class {

@@ -40,7 +40,10 @@ $deliveryBatchCount = 0
 $deliveryRetryAt = [DateTime]::MinValue
 $deliveryFailureCount = 0
 $lastDeliveryAttemptAt = [DateTime]::MinValue
-$deliveryMinimumIntervalMs = 2000
+$deliveryMinimumIntervalMs = 1100
+$urgentDelivery = $false
+$receiptAudit = @{}
+$receiptHistoryPath = Join-Path $home 'Documents/TikTokGiftWeb/app/data/print-history.json'
 $lastRenderSuccessAt = $null
 $lastRenderError = ''
 $deliveryHistoryPath = Join-Path $PSScriptRoot 'delivery-failures.json'
@@ -158,7 +161,8 @@ function Start-CollectorDelivery {
     param($Config, [bool]$Heartbeat = $false)
     if ($null -ne $script:deliveryTask) { return $false }
     if ([DateTime]::UtcNow -lt $script:deliveryRetryAt) { return $false }
-    if (([DateTime]::UtcNow - $script:lastDeliveryAttemptAt).TotalMilliseconds -lt $script:deliveryMinimumIntervalMs) { return $false }
+    $interval = if ($script:urgentDelivery) { 350 } else { $script:deliveryMinimumIntervalMs }
+    if (([DateTime]::UtcNow - $script:lastDeliveryAttemptAt).TotalMilliseconds -lt $interval) { return $false }
 
     $take = [Math]::Min(25, $script:pending.Count)
     if ($take -eq 0 -and -not $Heartbeat) { return $false }
@@ -186,6 +190,7 @@ function Start-CollectorDelivery {
     $request.Content = [System.Net.Http.StringContent]::new($payload, [Text.Encoding]::UTF8, 'application/json')
     $script:deliveryRequest = $request
     $script:deliveryBatchCount = $take
+    $script:urgentDelivery = $script:pending.Count -gt $take
     $script:lastDeliveryAttemptAt = [DateTime]::UtcNow
     try {
         # Keep the HTTP request asynchronous. TikFinity's WebSocket must keep
@@ -245,6 +250,16 @@ function Complete-CollectorDelivery {
     catch {
         $script:deliveryFailureCount++
         $delaySeconds = [Math]::Min(60, [Math]::Max(3, [Math]::Pow(2, [Math]::Min(5, $script:deliveryFailureCount - 1)) * 3))
+        # The server is reachable but has not committed this batch. Keep it
+        # locally and check again soon after database recovery.
+        if ($failureKind -eq 'storage' -and $httpStatus -eq 202) {
+            $delaySeconds = [Math]::Min(6, $delaySeconds)
+            if ($response.Headers.RetryAfter -and $null -ne $response.Headers.RetryAfter.Delta) {
+                $retryAfterSeconds = $response.Headers.RetryAfter.Delta.TotalSeconds
+            } elseif ($response.Headers.RetryAfter -and $null -ne $response.Headers.RetryAfter.Date) {
+                $retryAfterSeconds = ($response.Headers.RetryAfter.Date.UtcDateTime - [DateTime]::UtcNow).TotalSeconds
+            }
+        }
         if ($httpStatus -eq 429) { $delaySeconds = [Math]::Min(600, [Math]::Max(120, [Math]::Pow(2, [Math]::Min(3, $script:deliveryFailureCount - 1)) * 120)) }
         $delaySeconds = [Math]::Max($delaySeconds, [Math]::Ceiling($retryAfterSeconds))
         $script:deliveryRetryAt = [DateTime]::UtcNow.AddSeconds($delaySeconds)
@@ -301,6 +316,26 @@ function Invoke-CollectorDeliveryPump {
     }
 }
 
+function Get-ReceiptAuditCount {
+    if (!$script:receiptAudit.Count) { return 0 }
+    $now = [DateTime]::UtcNow
+    try {
+        $history = Get-Content -LiteralPath $script:receiptHistoryPath -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
+        foreach ($row in $history) {
+            if ($row.status -in @('printed','skipped')) {
+                $script:receiptAudit.Remove([string]$row.sample.eventId)
+            }
+        }
+    } catch { return -1 }
+    $late = 0
+    foreach ($id in @($script:receiptAudit.Keys)) {
+        $age = ($now - $script:receiptAudit[$id]).TotalSeconds
+        if ($age -gt 1800) { $script:receiptAudit.Remove($id) }
+        elseif ($age -ge 90) { $late++ }
+    }
+    return $late
+}
+
 function Send-LocalReceiptPayload {
     param($Config, [object[]]$Events, [bool]$Heartbeat = $false)
 
@@ -319,9 +354,10 @@ function Send-LocalReceiptPayload {
         if ($eventType -ieq 'gift') {
             $rawGift = $event | ConvertTo-Json -Depth 100 -Compress
             if ($script:receiptPendingKeys.Add($rawGift)) {
-                if ($script:receiptPending.Count -ge 500 -and $null -eq $script:receiptDeliveryTask) {
-                    $removed = $script:receiptPending.Dequeue()
-                    [void]$script:receiptPendingKeys.Remove($removed)
+                $data = $event.data
+                $id = [string]$data.msgId
+                if ($id -and !($data.giftType -eq 1 -and $data.repeatEnd -eq $false) -and !$script:receiptAudit.ContainsKey($id)) {
+                    $script:receiptAudit[$id] = [DateTime]::UtcNow
                 }
                 $script:receiptPending.Enqueue($rawGift)
                 $newGiftCount++
@@ -335,7 +371,8 @@ function Send-LocalReceiptPayload {
     if ($null -ne $script:receiptDeliveryTask) { return }
 
     $now = [DateTime]::UtcNow
-    if (-not $Heartbeat -and $newGiftCount -eq 0 -and ($now - $script:lastReceiptAttemptAt).TotalSeconds -lt 30) {
+    $retryInterval = if ($script:receiptPending.Count) { 5 } else { 30 }
+    if (-not $Heartbeat -and $newGiftCount -eq 0 -and ($now - $script:lastReceiptAttemptAt).TotalSeconds -lt $retryInterval) {
         return
     }
     $script:lastReceiptAttemptAt = $now
@@ -410,6 +447,7 @@ function Update-ReceiptDiagnostics {
             printer = [string]$status.printer
             tikfinity = [string]$status.tikfinity
             queueCount = [int]$status.queueCount
+            unconfirmed = Get-ReceiptAuditCount
             sharedReceiptPendingCount = [int]$status.sharedReceiptPendingCount
             lastEvent = [string]$status.lastEvent
             lastPrintAt = [string]$status.lastPrintAt
@@ -616,6 +654,7 @@ while ($true) {
                 }
                 Add-DiagnosticCount -Bucket $script:forwardedCounts -Name $eventType
                 $queuedRaw = Add-PendingEvent -Raw $raw
+                if ($eventType -in @('chat','comment','gift')) { $script:urgentDelivery = $true }
                 if ($eventType -ieq 'gift') {
                     try { Send-LocalReceiptPayload -Config $config -Events @(($queuedRaw | ConvertFrom-Json)) -Heartbeat $false } catch {}
                 }

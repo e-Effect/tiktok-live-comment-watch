@@ -8,11 +8,18 @@ test('collector batches requests and respects 429 Retry-After without losing que
   $tokens=$null;$errors=$null
   $ast=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path (Get-Location) 'collector/windows/TikFinityCollector.ps1'),[ref]$tokens,[ref]$errors)
   if($errors.Count){throw ($errors|Out-String)}
-  foreach($name in @('Start-CollectorDelivery','Complete-CollectorDelivery')){
+  foreach($name in @('Start-CollectorDelivery','Complete-CollectorDelivery','Get-ReceiptAuditCount')){
     $fn=$ast.Find({param($n)$n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name},$true)
     Invoke-Expression $fn.Extent.Text
   }
   function Save-DeliveryHistory {}
+  $script:receiptHistoryPath=[IO.Path]::GetTempFileName()
+  try {
+    $old=[DateTime]::UtcNow.AddMinutes(-3)
+    $script:receiptAudit=@{a=$old;b=$old;c=$old;d=[DateTime]::UtcNow}
+    [IO.File]::WriteAllText($script:receiptHistoryPath,'[{"status":"skipped","sample":{"eventId":"a"}},{"status":"printed","sample":{"eventId":"b"}}]')
+    if((Get-ReceiptAuditCount) -ne 1 -or $script:receiptAudit.Count -ne 2){throw 'receipt audit mismatch'}
+  } finally { Remove-Item -LiteralPath $script:receiptHistoryPath }
   function Write-CollectorStatus {}
   $script:deliveryTask=$null;$script:deliveryRetryAt=[DateTime]::MinValue
   $script:lastDeliveryAttemptAt=[DateTime]::UtcNow;$script:deliveryMinimumIntervalMs=2000
