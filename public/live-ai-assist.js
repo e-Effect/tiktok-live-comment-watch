@@ -101,8 +101,79 @@ export function renderAssistItems(root, items, document = root.ownerDocument, ga
   root.replaceChildren(fragment);
 }
 
+export function setupGameHistory(open, dialog, fetchImpl, storage) {
+  if (!open || !dialog) return;
+  const doc = dialog.ownerDocument;
+  const list = dialog.querySelector('ol');
+  const more = dialog.querySelector('button[type="button"]');
+  const status = dialog.querySelector('[role="status"]');
+  let cursor, generation = 0;
+  async function request(query, body) {
+    const key = storage.getItem(ADMIN);
+    if (!key) throw Error('台帳の管理キーで接続してください。');
+    const result = await fetchImpl('/api/listeners/association-history'+query, {
+      method:body?'POST':'GET', cache:'no-store',
+      headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
+      body:body ? JSON.stringify(body) : undefined
+    });
+    if (!result.ok) throw Error(body?'評価を保存できませんでした。':'履歴を取得できませんでした。');
+    return result.json();
+  }
+  function append(item) {
+    const li = doc.createElement('li');
+    const date = doc.createElement('small');
+    date.textContent = new Date(item.at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}) + (item.replay?'　再回答':'　配信時');
+    const chain = doc.createElement('strong');
+    chain.textContent = item.words.join(' → ');
+    const group = doc.createElement('div');
+    for (const mark of ['◎','○','△','×']) {
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.textContent = mark;
+      button.setAttribute('aria-pressed',String(item.rating===mark));
+      button.onclick = async () => {
+        const current = generation;
+        for(const b of group.children) b.disabled = true;
+        try {
+          const saved = await request('',{id:item.id,rating:item.rating===mark?null:mark});
+          if(current!==generation) return;
+          item.rating = saved.rating;
+          for(const b of group.children) b.setAttribute('aria-pressed',String(b.textContent===item.rating));
+          status.textContent = item.rating?'評価を保存しました':'評価を取り消しました';
+        } catch(error) { if(current===generation) status.textContent=error.message; }
+        finally { for(const b of group.children) b.disabled=false; }
+      };
+      group.append(button);
+    }
+    li.append(date,chain,group);
+    list.append(li);
+  }
+  async function load() {
+    const current = generation;
+    more.hidden = true;
+    status.textContent = '取得中…';
+    try {
+      const {items} = await request(cursor?'?before='+encodeURIComponent(cursor):'');
+      if(current!==generation) return;
+      items.forEach(append);
+      cursor = items.at(-1)?.id;
+      more.hidden = items.length<60;
+      status.textContent = list.children.length?'':'まだ履歴がありません';
+    } catch(error) { if(current===generation) status.textContent=error.message; }
+  }
+  more.onclick = load;
+  open.onclick = () => {
+    generation++;
+    cursor = null;
+    list.replaceChildren();
+    dialog.showModal();
+    void load();
+  };
+}
+
 export function setupLiveAiAssist({ root, fetchImpl = fetch, storage = localStorage }) {
   if (!root) return { setSession() {}, notifyReady() {} };
+  setupGameHistory(root.querySelector('#gameHistoryOpen'),root.ownerDocument.querySelector('#gameHistory'),fetchImpl,storage);
   const list = root.querySelector('#aiAssistList');
   const status = root.querySelector('#aiAssistStatus');
   const toggle = root.querySelector('#aiAssistEnabled');

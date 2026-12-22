@@ -17,6 +17,7 @@ import { searchComments } from "./lib/comment-search.js";
 import { createDailyCommentReport } from "./lib/comment-ai-report.js";
 import {createPreviousNoteService} from "./lib/previous-comment-note.js";
 import {listAnswers,importReviewed,scanAnswers} from "./lib/performance-answers.js";
+import { associationHistory } from './lib/association-history.js';
 import { LiveAiAssist, isAiMode } from './lib/live-ai-assist.js';
 import { dailyGiftRewards, rewardStreams, updateGiftReward, RewardError } from "./lib/gift-rewards.js";
 import { AttentionAlerts } from "./lib/attention-alerts.js";
@@ -112,6 +113,14 @@ const liveAi = new LiveAiAssist({
   onReady: id => sessions.get(id)?.broadcast('ai_ready', {}),
   apiKey: globalThis.process?.env?.LIVE_AI_DISABLED === 'true' ? '' : globalThis.process?.env?.OPENAI_API_KEY || ''
 });
+const gameHistory = associationHistory(eventStore,liveAi);
+liveAi.onGame = entry => {
+  const persist = attempt => gameHistory.save(entry).catch(()=>{
+    if(attempt<6) setTimeout(()=>persist(attempt+1), 2000 * 2**attempt).unref();
+    else console.warn('Association history save failed');
+  });
+  void persist(0);
+};
 const viewerLeagues = new ViewerLeagues({
   apiKey: globalThis.process?.env?.VIEWER_LEAGUE_TIKTOOLS_API_KEY,
   onChange(matches) {
@@ -3059,6 +3068,19 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  if (url.pathname === '/api/listeners/association-history') {
+    if (!requireListenerAdmin(request,response)) return;
+    response.setHeader('Cache-Control','private, no-store');
+    try {
+      if(request.method==='GET') return sendJson(response,200,{items:await gameHistory.list(url.searchParams.get('before'))});
+      if(request.method!=='POST') return sendJson(response,405,{error:'method'});
+      const body=await readBody(request);
+      const result=body.action==='replay' ? await gameHistory.replay(body.eventKey)
+        : await gameHistory.rate(body.id,body.rating);
+      return result ? sendJson(response,200,result) : sendJson(response,400,{error:'評価またはお題を確認してください'});
+    } catch { return sendJson(response,503,{error:'連想履歴を処理できませんでした'}); }
+  }
+
   if (url.pathname === '/api/listeners/association-check' && request.method === 'POST') {
     if (!requireListenerAdmin(request,response)) return;
     if (!liveAi.apiKey) return sendJson(response,503,{error:'AI未設定'});
@@ -3647,6 +3669,7 @@ async function maintainDatabaseConnection() {
     const ready = await eventStore.ensureReady();
     if (!ready) return false;
     // Auxiliary flags must not hold up durable inbox recovery.
+    void gameHistory.ready().catch(()=>{});
     void refreshAttentionIds().catch(() => {});
     if(!wasReady || !attentionReservationsLoaded) void loadAttentionReservations().catch(()=>{});
     void refreshScreenshotWatch().catch(()=>{});
