@@ -66,6 +66,14 @@ test('practice uses rated examples without submitting a live event',async t=>{
   assert.deepEqual(JSON.parse(calls[0].input),{start:'海',goal:'祭り',examples});
   assert.equal(ai.states.size,0);
   assert.equal(ai.calls.length,1);
+  assert.equal(await history.practice('海→祭り','unknown'),undefined);
+  for (const model of ['gpt-6.2-sol','gpt-6.1-terra','gpt-6-luna']) {
+    const result=await history.practice('海→祭り',model);
+    assert.ok(result.elapsedMs>=0);
+    assert.deepEqual(calls.at(-1),{...calls[0],model});
+  }
+  assert.equal(ai.calls.length,4);
+  assert.equal(ai.profile('association').model,'gpt-6.3-astra');
 });
 
 test('history presents replay and allows rating, change and undo',async()=>{
