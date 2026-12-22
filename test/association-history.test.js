@@ -48,6 +48,26 @@ test('replay uses stored topic once and never publishes to live',async t=>{
   assert.equal(await history.rate('bogus','bad'),undefined);
 });
 
+test('practice uses rated examples without submitting a live event',async t=>{
+  const examples=[{words,rating:'◎'}];
+  const calls=[];
+  const ai=new LiveAiAssist({apiKey:'fixture',fetchImpl:async(_,o)=>{calls.push(JSON.parse(o.body));return reply;}});
+  t.after(()=>ai.dispose());
+  const history=associationHistory({ready:true,pool:{query:async(sql,args)=>{
+    assert.ok(!sql.includes('live_events'));
+    if(sql.includes('rated_at DESC'))return {rows:examples};
+    if(sql.startsWith('INSERT'))return {rows:[{words:args[2],practice:args[4].startsWith('practice:')}]};
+    return {rows:[]};
+  }}},ai);
+  assert.equal(await history.practice('A→B→C'),undefined);
+  const item=await history.practice('海→祭り');
+  assert.equal(item.exampleCount,1);
+  assert.ok(item.practice);
+  assert.deepEqual(JSON.parse(calls[0].input),{start:'海',goal:'祭り',examples});
+  assert.equal(ai.states.size,0);
+  assert.equal(ai.calls.length,1);
+});
+
 test('history presents replay and allows rating, change and undo',async()=>{
   const doc=new JSDOM('<button></button><dialog><p role="status"></p><ol></ol><button type="button"></button></dialog>').window.document;
   const open=doc.querySelector('button'),dialog=doc.querySelector('dialog');
