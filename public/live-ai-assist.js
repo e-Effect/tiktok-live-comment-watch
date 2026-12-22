@@ -122,7 +122,8 @@ export function setupGameHistory(open, dialog, fetchImpl, storage) {
   function append(item) {
     const li = doc.createElement('li');
     const date = doc.createElement('small');
-    date.textContent = new Date(item.at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}) + (item.practice?'　練習':item.replay?'　再回答':'　配信時');
+    const label = item.practice ? '練習 · '+(item.model || 'gpt-6.3-astra') : item.replay?'再回答':'配信時';
+    date.textContent = new Date(item.at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}) + '　'+label;
     const chain = doc.createElement('strong');
     chain.textContent = item.words.join(' → ');
     const group = doc.createElement('div');
