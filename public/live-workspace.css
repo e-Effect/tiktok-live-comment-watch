@@ -30,6 +30,14 @@
 .ai-note.ai-chain { background:white; padding:12px 14px; }
 .ai-chain header { font-size:.86rem; font-weight:650; color:#344452; }
 .ai-chain time { flex:none; font-weight:400; }
+.ai-chain header, #gameHistory li > div:not(.game-alternative) { display:flex; flex-wrap:wrap; align-items:center; row-gap:5px; }
+.ai-chain .ai-author { min-width:0; overflow-wrap:anywhere; }
+.ai-chain button.game-retry, #gameHistory li button.game-retry { flex:none; margin-left:auto; padding:6px 10px; border:none; border-radius:5px; background:#e1f4ee; color:#066456; font-size:.9rem; font-weight:650; cursor:pointer; }
+.game-retry:disabled { opacity:.7; cursor:wait; }
+.game-alternative:not(:empty) { margin-top:10px; padding-top:8px; border-top:1px solid #d5e4e0; color:#09634e; }
+.game-alternative small { display:block; }
+.game-alternative .retry-error { color:#993826; }
+#gameHistory .game-alternative .ai-path { margin:4px 0; font-weight:700; color:#172431; overflow-wrap:anywhere; }
 .ai-chain .ai-prompt { margin:4px 0 8px; font-size:.87rem; color:#586673; white-space:pre-wrap; }
 .ai-chain .ai-path { margin:0; font-size:1.32rem; line-height:1.55; font-weight:750; color:#172431; }
 .ai-path span { display:inline-block; max-width:100%; vertical-align:top; }

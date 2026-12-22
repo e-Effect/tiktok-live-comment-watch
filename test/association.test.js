@@ -58,7 +58,7 @@ test('association: no batching, coalesce same topic, keep authors private, cance
   assert.equal(calls.length,0);
   send('Ａ ⇒ 海');send('Ａ->海','別人');send('牛→時計');
   assert.equal(calls.length,2);
-  assert.equal(calls[0].body.model,'gpt-6.3-astra');
+  assert.equal(calls[0].body.model,'gpt-6.2-sol');
   assert.equal(calls[0].body.reasoning.effort,'medium');
   assert.equal(calls[0].body.max_output_tokens,6000);
   assert.equal(calls[0].body.instructions,playbook);
@@ -67,8 +67,8 @@ test('association: no batching, coalesce same topic, keep authors private, cance
   assert.match(playbook,/同じ動詞が使えるだけでは不合格/);
   assert.match(playbook,/不合格：エアコン→切る→段ボール/);
   assert.match(playbook,/電話→かける→メガネ→目/);
-  assert.equal(ai.snapshot('s').modeLabel,'GPT-6.3 Astra（中）');
-  assert.equal(ai.snapshot('s').model,'gpt-6.3-astra');
+  assert.equal(ai.snapshot('s').modeLabel,'GPT-6.2 Sol（中）');
+  assert.equal(ai.snapshot('s').model,'gpt-6.2-sol');
   assert.throws(()=>middleOf('一→二→三→四→五→六',['A','B']));
   assert.deepEqual(JSON.parse(calls[0].body.input),{start:'Ａ',goal:'海'});
   calls[0].resolve(reply('波'));await tick();

@@ -30,15 +30,37 @@ test('selecting association shows a private chain and turns off quiz',async t=>{
     return {ok:true,status:200,json:async()=>({configured:true,enabled:true,mode:'fast',
       quiz:!body.association, association:body.association,version:body.association?2:1,items:body.association?
         [{kind:'association',nickname:'投稿者',comment:'車 -> 花',words:['車','ドライブ','花'],at:Date.now()}]:[],
-      modeLabel:body.association?'GPT-6.3 Astra（中）':'1. 即答'})};
+      modeLabel:body.association?'GPT-6.2 Sol（中）':'1. 即答'})};
   });
   fx.ui.setSession({id:'live'});await tick();
   fx.doc.querySelector('#aiAssociation').click();await tick();
   assert.equal(fx.doc.querySelector('#aiQuizMode').checked,false);
-  assert.match(fx.doc.querySelector('#aiAssistStatus').textContent,/連想ゲーム・GPT-6\.3 Astra（中）/);
+  assert.match(fx.doc.querySelector('#aiAssistStatus').textContent,/連想ゲーム・GPT-6\.2 Sol（中）/);
   assert.equal(fx.doc.querySelector('.ai-author').textContent,'投稿者');
   assert.equal(fx.doc.querySelector('.ai-prompt').textContent,'車 -> 花');
   assert.equal(fx.doc.querySelector('.ai-path').textContent,'車 → ドライブ → 花');
+});
+
+test('retry keeps both chains during refresh and blocks double clicks',async t=>{
+  let finish,count=0,version=0;
+  const fx=fixture(t,async (url,opts)=>{
+    if(url.endsWith('association-history')){
+      count++;
+      assert.deepEqual(JSON.parse(opts.body),{action:'retry',id:'one'});
+      return new Promise(resolve=>{finish=()=>resolve({ok:true,json:async()=>({id:'two',words:['車','花屋','花']})});});
+    }
+    return {ok:true,json:async()=>({configured:true,enabled:true,mode:'fast',association:true,version:++version,
+      items:[{kind:'association',id:'one',words:['車','ドライブ','花'],at:Date.now()}]})};
+  });
+  fx.ui.setSession({id:'live'});await tick();
+  const button=fx.doc.querySelector('.game-retry');
+  button.click();button.click();
+  choose(fx,'light');await tick();
+  assert.equal(count,1);
+  assert.equal(fx.doc.querySelector('.game-retry').disabled,true);
+  finish();await tick();
+  assert.deepEqual([...fx.doc.querySelectorAll('.ai-path')].map(n=>n.textContent),['車 → ドライブ → 花','車 → 花屋 → 花']);
+  assert.equal(button.disabled,false);
 });
 
 test('ready signal coalesces during initial configuration and immediately fetches privately', async t => {

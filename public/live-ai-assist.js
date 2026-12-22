@@ -30,7 +30,63 @@ function writeWithRuby(node, value, terms) {
   }
 }
 
-export function renderAssistItems(root, items, document = root.ownerDocument, game = false) {
+function chainPath(doc, words) {
+  const path = doc.createElement('p');
+  path.className = 'ai-path';
+  words.forEach((word,index)=>{
+    if (index) {
+      const arrow = doc.createElement('b');
+      arrow.textContent = ' → ';
+      path.append(arrow);
+    }
+    const part = doc.createElement('span');
+    part.textContent = word;
+    path.append(part);
+  });
+  return path;
+}
+
+function retryControls(doc, id, fetchImpl, storage) {
+  const button = doc.createElement('button');
+  button.className = 'game-retry';
+  button.type = 'button';
+  button.textContent = '再試行';
+  button.title = 'GPT-6.3 Astra（中）で別の回答を作る';
+  const output = doc.createElement('div');
+  output.className = 'game-alternative';
+  output.setAttribute('aria-live','polite');
+  button.onclick = async () => {
+    if(button.disabled) return;
+    button.disabled = true;
+    button.textContent = 'Astra 思考中…';
+    const note = doc.createElement('small');
+    output.querySelector('.retry-error')?.remove();
+    try {
+      const key=storage.getItem(ADMIN);
+      if(!key) throw Error('auth');
+      const res=await fetchImpl('/api/listeners/association-history',{
+        method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
+        body:JSON.stringify({action:'retry',id}),signal:AbortSignal.timeout(70000)
+      });
+      if(!res.ok) throw Error('retry');
+      const answer=await res.json();
+      if(answer.unchanged) throw Error('same');
+      note.textContent='GPT-6.3 Astra';
+      output.replaceChildren(note,chainPath(doc,answer.words));
+      id=answer.id;
+    } catch(error) {
+      note.className='retry-error';
+      note.textContent=error.message==='same'?'前と同じ回答でした。':'再試行できませんでした。少し待って再度お試しください。';
+      output.append(note);
+    } finally {
+      button.disabled=false;
+      button.textContent='再試行';
+    }
+  };
+  return {button,output};
+}
+
+export function renderAssistItems(root, items, document = root.ownerDocument, game = false, retries) {
   const fragment = document.createDocumentFragment();
   for (const item of items) {
     const article = document.createElement('article');
@@ -49,19 +105,12 @@ export function renderAssistItems(root, items, document = root.ownerDocument, ga
       const prompt = document.createElement('p');
       prompt.className = 'ai-prompt';
       prompt.textContent = item.comment;
-      const path = document.createElement('p');
-      path.className = 'ai-path';
-      item.words.forEach((word,index)=>{
-        if (index) {
-          const arrow = document.createElement('b');
-          arrow.textContent = ' → ';
-          path.append(arrow);
-        }
-        const part = document.createElement('span');
-        part.textContent = word;
-        path.append(part);
-      });
-      article.append(header,prompt,path);
+      article.append(header,prompt,chainPath(document,item.words));
+      const retry=retries?.get(item.id);
+      if(retry) {
+        header.append(retry.button);
+        article.append(retry.output);
+      }
       fragment.append(article);
       continue;
     }
@@ -122,7 +171,7 @@ export function setupGameHistory(open, dialog, fetchImpl, storage) {
   function append(item) {
     const li = doc.createElement('li');
     const date = doc.createElement('small');
-    const label = item.practice ? '練習 · '+(item.model || 'gpt-6.3-astra') : item.replay?'再回答':'配信時';
+    const label = item.retry ? '再試行 · Astra' : item.practice ? '練習 · '+(item.model || 'gpt-6.3-astra') : item.replay?'再回答':'配信時';
     date.textContent = new Date(item.at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}) + '　'+label;
     const chain = doc.createElement('strong');
     chain.textContent = item.words.join(' → ');
@@ -134,19 +183,22 @@ export function setupGameHistory(open, dialog, fetchImpl, storage) {
       button.setAttribute('aria-pressed',String(item.rating===mark));
       button.onclick = async () => {
         const current = generation;
-        for(const b of group.children) b.disabled = true;
+        const marks=group.querySelectorAll('[aria-pressed]');
+        for(const b of marks) b.disabled = true;
         try {
           const saved = await request('',{id:item.id,rating:item.rating===mark?null:mark});
           if(current!==generation) return;
           item.rating = saved.rating;
-          for(const b of group.children) b.setAttribute('aria-pressed',String(b.textContent===item.rating));
+          for(const b of marks) b.setAttribute('aria-pressed',String(b.textContent===item.rating));
           status.textContent = item.rating?'評価を保存しました':'評価を取り消しました';
         } catch(error) { if(current===generation) status.textContent=error.message; }
-        finally { for(const b of group.children) b.disabled=false; }
+        finally { for(const b of marks) b.disabled=false; }
       };
       group.append(button);
     }
-    li.append(date,chain,group);
+    const retry=retryControls(doc,item.id,fetchImpl,storage);
+    group.append(retry.button);
+    li.append(date,chain,group,retry.output);
     list.append(li);
   }
   async function load() {
@@ -176,6 +228,8 @@ export function setupLiveAiAssist({ root, fetchImpl = fetch, storage = localStor
   if (!root) return { setSession() {}, notifyReady() {} };
   setupGameHistory(root.querySelector('#gameHistoryOpen'),root.ownerDocument.querySelector('#gameHistory'),fetchImpl,storage);
   const list = root.querySelector('#aiAssistList');
+  // Keep in-flight retries attached to their original answers across feed updates.
+  const retries = new Map();
   const status = root.querySelector('#aiAssistStatus');
   const toggle = root.querySelector('#aiAssistEnabled');
   const quiz = root.querySelector('#aiQuizMode');
@@ -274,7 +328,12 @@ export function setupLiveAiAssist({ root, fetchImpl = fetch, storage = localStor
         lastVersion = data.version;
         const oldTop = list.scrollTop;
         const oldHeight = list.scrollHeight;
-        renderAssistItems(list, data.items || [], list.ownerDocument, data.association);
+        const items=data.items || [];
+        for(const id of retries.keys()) if(!items.some(i=>i.id===id)) retries.delete(id);
+        for(const item of items) if(item.kind==='association' && !retries.has(item.id)) {
+          retries.set(item.id,retryControls(list.ownerDocument,item.id,fetchImpl,storage));
+        }
+        renderAssistItems(list, items, list.ownerDocument, data.association,retries);
         if (switched) list.scrollTop=0;
         else if (oldTop > 40) list.scrollTop = oldTop + list.scrollHeight - oldHeight;
       }
@@ -359,7 +418,7 @@ export function setupLiveAiAssist({ root, fetchImpl = fetch, storage = localStor
     }
     cancel();
     session = next;
-    if (changedId) { lastVersion = null; renderAssistItems(list, []); usage.textContent = ''; }
+    if (changedId) { retries.clear(); lastVersion = null; renderAssistItems(list, []); usage.textContent = ''; }
     void refresh();
   } };
 }
