@@ -67,13 +67,34 @@ test('practice uses rated examples without submitting a live event',async t=>{
   assert.equal(ai.states.size,0);
   assert.equal(ai.calls.length,1);
   assert.equal(await history.practice('海→祭り','unknown'),undefined);
-  for (const model of ['gpt-6.2-sol','gpt-6.1-terra','gpt-6-luna']) {
+  for (const model of ['gpt-6.3-astra','gpt-6.1-terra','gpt-6-luna']) {
     const result=await history.practice('海→祭り',model);
     assert.ok(result.elapsedMs>=0);
     assert.deepEqual(calls.at(-1),{...calls[0],model});
   }
   assert.equal(ai.calls.length,4);
-  assert.equal(ai.profile('association').model,'gpt-6.3-astra');
+  assert.equal(ai.profile('association').model,'gpt-6.2-sol');
+});
+
+test('retry asks Astra for a different chain once and keeps the live profile on Sol',async t=>{
+  const calls=[],saved=[];
+  const ai=new LiveAiAssist({apiKey:'fixture',fetchImpl:async(_,o)=>{calls.push(JSON.parse(o.body));return reply;}});
+  t.after(()=>ai.dispose());
+  const history=associationHistory({ready:true,pool:{query:async(sql,args)=>{
+    if(sql.startsWith('SELECT words FROM'))return {rows:[{words}]};
+    if(sql.startsWith('INSERT')) {saved.push(args);return {rows:[{words:args[2]}]};}
+    return {rows:[]};
+  }}},ai);
+  const id='12345678-0000-4000-8000-123456789012';
+  const results=await Promise.all([history.retry(id),history.retry(id)]);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].model,'gpt-6.3-astra');
+  assert.equal(calls[0].reasoning.effort,'medium');
+  assert.deepEqual(JSON.parse(calls[0].input).previous,words);
+  assert.equal(saved.length,1);
+  assert.ok(saved[0][4].startsWith('retry:'+id+':'));
+  assert.deepEqual(results.find(Boolean).words,['車','屋台','たこ焼き']);
+  assert.equal(ai.profile('association').model,'gpt-6.2-sol');
 });
 
 test('history presents replay and allows rating, change and undo',async()=>{

@@ -14,7 +14,7 @@ test('game and regular assistance use separate requests and one newest-first fee
   const ai = new LiveAiAssist({apiKey:'fixture',fetchImpl:async (_,opts)=>{
     const body = JSON.parse(opts.body);
     requests.push(body);
-    if(body.model !== 'gpt-6.3-astra') return response();
+    if(body.model !== 'gpt-6.2-sol') return response();
     return new Promise(resolve=>{finishGame=()=>resolve({ok:true,json:async()=>({
       status:'completed',output:[{content:[{type:'output_text',text:'波'}]}]
     })});});
@@ -27,7 +27,7 @@ test('game and regular assistance use separate requests and one newest-first fee
   }
   assert.equal(requests.length,1);
   await ai.run();
-  assert.deepEqual(requests.map(r=>r.model),['gpt-6.3-astra',ordinary]);
+  assert.deepEqual(requests.map(r=>r.model),['gpt-6.2-sol',ordinary]);
   assert.match(requests[1].input,/系統的脱感作法/);
   assert.doesNotMatch(requests[1].input,/海|こんにちは|ハートミー|→/);
   finishGame();

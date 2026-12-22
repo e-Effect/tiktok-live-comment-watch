@@ -3076,6 +3076,7 @@ const server = createServer(async (request, response) => {
       if(request.method!=='POST') return sendJson(response,405,{error:'method'});
       const body=await readBody(request);
       const result=body.action==='replay' ? await gameHistory.replay(body.eventKey)
+        : body.action==='retry' ? await gameHistory.retry(body.id)
         : body.action==='practice' ? await gameHistory.practice(body.topic,body.model)
         : await gameHistory.rate(body.id,body.rating);
       return result ? sendJson(response,200,result) : sendJson(response,400,{error:'評価またはお題を確認してください'});
