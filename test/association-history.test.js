@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {JSDOM} from 'jsdom';
+import {LiveAiAssist} from '../lib/live-ai-assist.js';
+import {associationHistory} from '../lib/association-history.js';
+import {setupGameHistory} from '../public/live-ai-assist.js';
+
+const tick = () => new Promise(resolve=>setImmediate(resolve));
+const words = ['車','キッチンカー','たこ焼き'];
+const reply = {ok:true,json:async()=>({status:'completed',output:[{content:[{type:'output_text',text:'屋台'}]}]})};
+
+test('rating overrides cached paths and teaches only the game request',async t=>{
+  const sent=[],saved=[];
+  const ai=new LiveAiAssist({apiKey:'fixture',fetchImpl:async(_,o)=>{sent.push(JSON.parse(o.body));return reply;}});
+  t.after(()=>ai.dispose());
+  ai.onGame = item=>saved.push(item);
+  ai.configure('s',true,'fast',false,true);
+  const send=()=>ai.submit('s',{text:'車→たこ焼き',at:Date.now(),nickname:'private'});
+  send();
+  assert.deepEqual(saved[0].words,words);
+  ai.setExamples([{words,rating:'×'}]);
+  send();await tick();
+  assert.equal(sent.length,1);
+  assert.deepEqual(JSON.parse(sent[0].input).examples,[{words,rating:'×'}]);
+  assert.ok(!sent[0].input.includes('private'));
+  assert.equal(saved[1].words[1],'屋台');
+  ai.setExamples([{words,rating:'◎'}]);
+  send();
+  assert.equal(sent.length,1);
+  assert.deepEqual(saved[2].words,words);
+});
+
+test('replay uses stored topic once and never publishes to live',async t=>{
+  let stored;
+  const ai=new LiveAiAssist({apiKey:'fixture',fetchImpl:async()=>reply});
+  t.after(()=>ai.dispose());
+  const history=associationHistory({ready:true,pool:{query:async(sql,args)=>{
+    if(sql.includes('FROM live_events')) return {rows:[{comment_text:'車▶︎たこ焼き',event_at:new Date()}]};
+    if(sql.startsWith('INSERT')) stored={words:args[2],replay:args[3]};
+    return {rows:stored?[stored]:[]};
+  }}},ai);
+  const result=await history.replay('test');
+  assert.equal(result.replay,true);
+  assert.deepEqual(result.words,['車','屋台','たこ焼き']);
+  assert.deepEqual(await history.replay('test'),result);
+  assert.equal(ai.calls.length,1);
+  assert.equal(ai.states.size,0);
+  assert.equal(await history.rate('bogus','bad'),undefined);
+});
+
+test('history presents replay and allows rating, change and undo',async()=>{
+  const doc=new JSDOM('<button></button><dialog><p role="status"></p><ol></ol><button type="button"></button></dialog>').window.document;
+  const open=doc.querySelector('button'),dialog=doc.querySelector('dialog');
+  dialog.showModal=()=>{};
+  const ratings=[];
+  setupGameHistory(open,dialog,async(_,opts)=>{
+    if(!opts.body)return {ok:true,json:async()=>({items:[{id:'x',words,at:Date.now(),replay:true}]})};
+    const {rating}=JSON.parse(opts.body);
+    ratings.push(rating);
+    return {ok:true,json:async()=>({rating})};
+  },{getItem:()=>'test'});
+  open.click();await tick();
+  assert.match(dialog.textContent,/再回答/);
+  const buttons=dialog.querySelectorAll('li button');
+  for(const i of [0,3,3]) { buttons[i].click();await tick(); }
+  assert.deepEqual(ratings,['◎','×',null]);
+  assert.equal(dialog.querySelector('[aria-pressed=true]'),null);
+});

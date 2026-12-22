@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>TikTok LIVE 配信計測</title>
     <link rel="stylesheet" href="/styles.css?v=20261217-print">
-    <link rel="stylesheet" href="/live-workspace.css?v=20261221-association">
+    <link rel="stylesheet" href="/live-workspace.css?v=20261222-rating">
   </head>
   <body>
     <header class="app-topbar">
@@ -213,6 +213,7 @@
 
           <section data-panel="aiAssist" aria-labelledby="aiAssistHeading">
             <div class="ai-assist-heading"><h2 id="aiAssistHeading">AI補足</h2>
+              <button type="button" id="gameHistoryOpen">履歴・評価</button>
               <label class="ai-switch"><input id="aiAssistEnabled" type="checkbox" role="switch" checked aria-label="AI補足の自動取得"><span aria-hidden="true"></span></label>
             </div>
             <div class="ai-session-modes">
@@ -314,7 +315,14 @@
       <form id="viewerCommentHistoryKeyForm" hidden><label>台帳の管理キー<input id="viewerCommentHistoryKey" type="password" autocomplete="current-password" required></label><button type="submit">履歴を開く</button></form>
       <ol id="viewerCommentHistoryItems"></ol><button id="viewerCommentHistoryRetry" type="button" hidden>再取得</button>
     </dialog>
-    <script src="/app.js?v=20261222-combined" type="module"></script>
+    <dialog id="gameHistory" aria-labelledby="gameHistoryTitle">
+      <header><h2 id="gameHistoryTitle">連想ゲームの履歴・評価</h2>
+        <form method="dialog"><button aria-label="閉じる">閉じる</button></form></header>
+      <p role="status"></p>
+      <ol></ol>
+      <button type="button" hidden>さらに表示</button>
+    </dialog>
+    <script src="/app.js?v=20261222-rating" type="module"></script>
     <script src="/workspace-columns.js?v=20261120-columns" type="module"></script>
   </body>
 </html>
