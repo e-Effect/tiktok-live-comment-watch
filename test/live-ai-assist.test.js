@@ -8,6 +8,39 @@ const item = { index: 0, kind: 'word', title: '系統的脱感作法', reading: 
 const response = (items = [item]) => ({ ok: true, json: async () => ({ status: 'completed', output: [{ content: [{ type: 'output_text', text: JSON.stringify({ items }) }] }] }) });
 const comment = (text, extra = {}) => ({ id: 'message', text, nickname: 'DO-NOT-SEND-NAME', userId: 'DO-NOT-SEND-ID', at: Date.now(), ...extra });
 
+test('game and regular assistance use separate requests and one newest-first feed', async t => {
+  const requests = [];
+  let finishGame;
+  const ai = new LiveAiAssist({apiKey:'fixture',fetchImpl:async (_,opts)=>{
+    const body = JSON.parse(opts.body);
+    requests.push(body);
+    if(body.model !== 'gpt-6.3-astra') return response();
+    return new Promise(resolve=>{finishGame=()=>resolve({ok:true,json:async()=>({
+      status:'completed',output:[{content:[{type:'output_text',text:'波'}]}]
+    })});});
+  }});
+  t.after(()=>ai.dispose());
+  const ordinary = ai.configure('s',true,'fast').model;
+  ai.configure('s',true,'fast',false,true);
+  for (const text of ['こんにちは','A→B→C','ハートミーについて','系統的脱感作法とは？','Ａ▶︎海']) {
+    ai.submit('s',comment(text,{id:text}));
+  }
+  assert.equal(requests.length,1);
+  await ai.run();
+  assert.deepEqual(requests.map(r=>r.model),['gpt-6.3-astra',ordinary]);
+  assert.match(requests[1].input,/系統的脱感作法/);
+  assert.doesNotMatch(requests[1].input,/海|こんにちは|ハートミー|→/);
+  finishGame();
+  await new Promise(resolve=>setImmediate(resolve));
+  const {items} = ai.snapshot('s');
+  assert.deepEqual(items.map(i=>i.kind),['association','word']);
+  const root = new JSDOM('<main></main>').window.document.querySelector('main');
+  renderAssistItems(root,items,root.ownerDocument,true);
+  assert.match(root.querySelector('.ai-path').textContent,/Ａ → 波 → 海/);
+  assert.ok(root.querySelector('.ai-answer'));
+  assert.deepEqual(ai.configure('s',true,'fast',false,false).items,[items[1]]);
+});
+
 test('quiz mode sends two questions immediately and the third on completion, within shared quota', async t => {
   const finishes = [];
   const ai = new LiveAiAssist({apiKey:'fixture', maxHourlyCalls:3, fetchImpl:() => new Promise(r=>finishes.push(()=>r(response())))});

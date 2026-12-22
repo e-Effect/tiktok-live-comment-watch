@@ -95,7 +95,7 @@ export function renderAssistItems(root, items, document = root.ownerDocument, ga
   if (!items.length) {
     const empty = document.createElement('p');
     empty.className = 'empty';
-    empty.textContent = game ? '「〇〇 → 〇〇」のお題を待っています。' : '補足が必要なコメントを待っています。';
+    empty.textContent = game ? '質問・ことば・連想のお題を待っています。' : '補足が必要なコメントを待っています。';
     fragment.append(empty);
   }
   root.replaceChildren(fragment);
@@ -193,9 +193,9 @@ export function setupLiveAiAssist({ root, fetchImpl = fetch, storage = localStor
       }
       setModeStatus(ended ? '次の配信に適用' : data.configured ? '適用済み' : 'APIキー未設定');
       const stateText = ended ? '配信終了' : !data.enabled ? '停止中' : data.association
-        ? (data.pending ? `連想中 · ${data.pending}件` : 'お題待ち')
+        ? (data.pending ? `回答中 · ${data.pending}件` : '自動補足 ON')
         : data.pending ? `補足を確認中 · ${data.pending}件` : '自動補足 ON';
-      const appliedLabel = data.association ? '連想ゲーム・' + (data.modeLabel || AI_MODE_LABELS.balanced) : AI_MODE_LABELS[data.mode] || '';
+      const appliedLabel = (AI_MODE_LABELS[data.mode] || '') + (data.association ? ' ＋ 連想ゲーム・' + data.modeLabel : '');
       status.textContent = !data.configured ? 'APIキー未設定' : data.error || `${stateText}${appliedLabel ? ` · ${appliedLabel}` : ''}`;
       usage.textContent = `直近24h ${data.dailyCalls} / ${data.dailyLimit} 回${data.skipped ? ` · 省略 ${data.skipped}件` : ''}`;
       if (lastVersion !== data.version) {
