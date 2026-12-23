@@ -104,9 +104,25 @@ test('the actual viewer boots and renders live comments with incremental updates
     const row=dom.window.document.querySelector(selector);
     assert.equal(row.querySelector('.ledger-good').getAttribute('aria-label'),'いい印象');
     assert.equal(row.querySelector('.ledger-good').textContent,'✓');
+    assert.equal(row.querySelector('.ledger-good-name').textContent,'Listener');
     assert.equal(row.querySelector('.ledger-excluded').textContent,'対象外');
     assert.ok(row.querySelector('.event-avatar + .name .ledger-excluded svg'));
   }
+  const originalTimer=dom.window.setTimeout;
+  let retry, attempts=0;
+  dom.window.setTimeout=(fn,ms,...args)=>{
+    if(ms===3000){retry=fn;return 0;}
+    return originalTimer(fn,ms,...args);
+  };
+  dom.window.fetch=async()=>{attempts++;return {ok:false,status:503};};
+  await vm.runInContext('refreshLedgerMarks()',dom.getInternalVMContext());
+  assert.ok(dom.window.document.querySelector('.ledger-good-name'));
+  const retryOnce=retry;
+  retry=null;
+  await retryOnce();
+  assert.equal(attempts,2);
+  assert.equal(retry,null);
+  dom.window.setTimeout=originalTimer;
   dom.window.localStorage.removeItem('tiktok-listener-admin-key');
   await vm.runInContext('refreshLedgerMarks()',dom.getInternalVMContext());
   assert.equal(dom.window.document.querySelector('.ledger-good,.ledger-excluded'),null);

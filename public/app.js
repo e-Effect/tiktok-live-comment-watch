@@ -1815,6 +1815,7 @@ function renderMetrics(snapshot) {
 
 setupCommentHistory([commentList, visitorHistory, giftHistory],()=>({sessionId:selectedSessionId,username:sessions.get(selectedSessionId)?.username,preview:visitorDemoActive || sessions.get(selectedSessionId)?.preview}),refreshLedgerMarks);
 let ledgerMarks = new Map(), marksKey = "", marksVersion = 0;
+let marksRetryTimer;
 function repaintLedgerMarks() {
   const s = sessions.get(selectedSessionId)?.snapshot;
   if (!s) return;
@@ -1822,7 +1823,8 @@ function repaintLedgerMarks() {
   renderGiftHistory(s.gifts || []);
   renderVisitorHistory(s.visitors || []);
 }
-async function refreshLedgerMarks() {
+async function refreshLedgerMarks(retry = true) {
+  clearTimeout(marksRetryTimer);
   const key = localStorage.getItem(PREVIEW_ADMIN_KEY) || "";
   const version = ++marksVersion;
   if (marksKey !== key) {
@@ -1830,14 +1832,22 @@ async function refreshLedgerMarks() {
   }
   if (!key) return;
   try {
-    const res = await fetch("/api/listeners/viewer-marks", {headers:{Authorization:"Bearer "+key},cache:"no-store",signal:AbortSignal.timeout(8000)});
-    if (!res.ok && res.status !== 401 && res.status !== 403) return;
+    const res = await fetch("/api/listeners/viewer-marks", {headers:{Authorization:"Bearer "+key},cache:"no-store",signal:AbortSignal.timeout(25000)});
+    if (!res.ok && res.status !== 401 && res.status !== 403) {
+      if (res.status >= 500 || res.status === 408) throw Error('viewer marks temporarily unavailable');
+      return;
+    }
     const items = res.ok ? (await res.json()).items : [];
     if (version !== marksVersion || key !== localStorage.getItem(PREVIEW_ADMIN_KEY)) return;
     const next = new Map(items.map(x=>[String(x.id),(x.good?1:0)|(x.excluded?2:0)]));
     if (next.size===ledgerMarks.size && [...next].every(([id,v])=>ledgerMarks.get(id)===v)) return;
     ledgerMarks=next; repaintLedgerMarks();
-  } catch { /* Leave live comments independent of the ledger connection. */ }
+  } catch {
+    // Keep the last successful marks during transient failures; never delay live comments.
+    if (retry && version === marksVersion && key === localStorage.getItem(PREVIEW_ADMIN_KEY)) {
+      marksRetryTimer = setTimeout(()=>refreshLedgerMarks(false),3000);
+    }
+  }
 }
 window.addEventListener("storage",e=>{if(!e.key || e.key===PREVIEW_ADMIN_KEY)refreshLedgerMarks();});
 setInterval(()=>{if(!document.hidden)refreshLedgerMarks();},60000);
@@ -2301,7 +2311,7 @@ function setStatus(status, message, mode) {
 }
 
 function renderDecoratedName(user,showLedger=false) {
-  const name = escapeHtml(user.nickname || user.userId);
+  const escapedName = escapeHtml(user.nickname || user.userId);
   const rank = /^[SABCD]$/.test(user.contributionRank || "") ? user.contributionRank : "";
   const badge = rank ? `<span class="viewer-rank viewer-rank-${rank.toLowerCase()}" title="直近90日のリスナーランク：${rank}" aria-label="ランク${rank}">${rank}</span>` : "";
   const league = /^(?:A[123]|B[123])$/.test(user.creatorLeague || "") ? user.creatorLeague : "";
@@ -2312,6 +2322,7 @@ function renderDecoratedName(user,showLedger=false) {
   const marks=showLedger && !sessions.get(selectedSessionId)?.preview ? ledgerMarks.get(String(user.userId))||0 : 0;
   const good=marks&1 ? '<span class="ledger-good" role="img" aria-label="いい印象" title="いい印象">✓</span>' : '';
   const excluded=marks&2 ? '<span class="ledger-excluded" title="ギフト対象外"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11v10h13M20 16v-5M3 7h1m5 0h13v4h-9m-5 0H2V7m10 8v6m0-14c0-6 7-7 7-3q0 3-7 3Q5 7 5 4M2 2l20 20"/></svg>対象外</span>' : '';
+  const name = good ? `<span class="ledger-good-name">${escapedName}</span>` : escapedName;
   return `${good}${excluded}${heartMeMark(user)}${todayFollowMark(user)}${name}${leagueBadge}${recorded}${badge}${coins}`;
 }
 
