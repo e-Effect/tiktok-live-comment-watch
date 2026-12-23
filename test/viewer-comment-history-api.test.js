@@ -30,27 +30,27 @@ function fixture({authorized=true,visitsFail=false}={}) {
  return {calls,responses,request:query=>handler({method:'GET'},{},new URL('https://example.test/api/listeners/user%2Fone/history?'+query))};
 }
 
-test('viewer history API returns thirty comments plus recent visits and keeps its bounded query',async()=>{
+test('viewer history API returns forty comments plus recent visits and keeps its bounded query',async()=>{
  const f=fixture();
  await f.request('username=host&kind=comments&includeVisits=1&limit=500&offset=100');
- assert.deepEqual(f.calls[0],{id:'user/one',username:'host',kind:'comments',limit:30,offset:0});
+ assert.deepEqual(f.calls[0],{id:'user/one',username:'host',kind:'comments',limit:40,offset:0});
  assert.equal(f.responses[0].status,200);
- assert.equal(f.responses[0].body.items.length,30);
- assert.equal(f.responses[0].body.items[29].text,'comment 30');
+ assert.equal(f.responses[0].body.items.length,40);
+ assert.equal(f.responses[0].body.items[39].text,'comment 40');
  assert.equal(f.responses[0].body.recentVisits[0].observedStayMs,120000);
 });
 
-test('viewer history API keeps thirty comments when optional visits fail',async()=>{
+test('viewer history API keeps forty comments when optional visits fail',async()=>{
  const f=fixture({visitsFail:true});
- await f.request('username=host&kind=comments&includeVisits=1&limit=30');
+ await f.request('username=host&kind=comments&includeVisits=1&limit=40');
  assert.equal(f.responses[0].status,200);
- assert.equal(f.responses[0].body.items.length,30);
+ assert.equal(f.responses[0].body.items.length,40);
  assert.equal(f.responses[0].body.recentVisits,null);
 });
 
 test('viewer history API still requires management authorization before any query',async()=>{
  const f=fixture({authorized:false});
- await f.request('kind=comments&includeVisits=1&limit=30');
+ await f.request('kind=comments&includeVisits=1&limit=40');
  assert.equal(f.calls.length,0);
  assert.equal(f.responses.length,0);
 });
