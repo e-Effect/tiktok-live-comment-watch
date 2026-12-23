@@ -76,7 +76,7 @@ function retryControls(doc, id, fetchImpl, storage) {
       id=answer.id;
     } catch(error) {
       note.className='retry-error';
-      note.textContent=error.message==='same'?'前と同じ回答でした。':'再試行できませんでした。少し待って再度お試しください。';
+      note.textContent=error.message==='same'?'過去と同じ回答のため、表示を変えませんでした。':'再試行できませんでした。少し待って再度お試しください。';
       output.append(note);
     } finally {
       button.disabled=false;
