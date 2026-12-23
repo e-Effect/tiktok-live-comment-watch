@@ -931,12 +931,25 @@ test("preserves cached avatar bytes when a placeholder listener is merged", asyn
   assert.match(queries[1], /avatar_data = COALESCE\(listeners\.avatar_data, EXCLUDED\.avatar_data\)/);
 });
 
+test('viewer reads a bounded comment window without a full count',async()=>{
+  const store=new EventStore();
+  store.ready=true;
+  store.pool={query:async(sql,args)=>{
+    assert.deepEqual(args,['viewer','host',40]);
+    assert.doesNotMatch(sql,/count\s*\(/i);
+    assert.match(sql,/WITH TIES/);
+    assert.match(sql,/NOT comment_body_pruned/);
+    return {rows:[]};
+  }};
+  await store.listenerHistory('viewer',{username:'host',viewer:true,limit:40});
+});
+
 test('viewer gets at most five distinct recent broadcasts with only its history fields',async()=>{
   const store=new EventStore();
   const at=Date.parse('2026-11-03T00:00:00Z');
   store.listenerHistory=async(userId,options)=>{
     assert.equal(userId,'viewer');
-    assert.deepEqual(options,{username:'host',kind:'visits',limit:5});
+    assert.deepEqual(options,{username:'host',kind:'visits',limit:5,viewer:true});
     const lives=Array.from({length:7},(_,i)=>({liveKey:String(i),streamUsername:'host',
       firstSeenAt:new Date(at+i*1000).toISOString(),observedStayMs:i*1000}));
     return {items:[{broadcasts:lives},{broadcasts:[{...lives[6],streamUsername:'HOST'}]}]};
