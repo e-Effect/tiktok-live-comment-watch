@@ -1488,7 +1488,7 @@ class LiveSession extends EventEmitter {
   }
 
   realtimeUser(user) {
-    return { ...user, screenshotRecorded:Boolean(screenshotWatch.match(this.username,user)), contributionRank: this.viewerRanks.rank(user.userId), creatorLeague: viewerLeagues.get(user.uniqueId), coins30d:this.viewerCoins.get(user.userId) };
+    return { ...user, screenshotRecorded:Boolean(screenshotWatch.match(this.username,user)), contributionRank: this.viewerRanks.rank(user.userId), creatorLeague: viewerLeagues.get(user.uniqueId), coins60d:this.viewerCoins.get(user.userId) };
   }
 
   snapshot(message = "") {
@@ -1545,7 +1545,7 @@ class LiveSession extends EventEmitter {
 
   decorateUserEvent(event) {
     const user = this.userStats.get(event.userId);
-    return { ...event, ...(user ? userDisplayState(user) : {}), screenshotRecorded:Boolean(screenshotWatch.match(this.username,user||event)), contributionRank: this.viewerRanks.rank(event.userId), creatorLeague: viewerLeagues.get(user?.uniqueId || event.uniqueId), coins30d:this.viewerCoins.get(event.userId) };
+    return { ...event, ...(user ? userDisplayState(user) : {}), screenshotRecorded:Boolean(screenshotWatch.match(this.username,user||event)), contributionRank: this.viewerRanks.rank(event.userId), creatorLeague: viewerLeagues.get(user?.uniqueId || event.uniqueId), coins60d:this.viewerCoins.get(event.userId) };
   }
 
   broadcast(type, payload) {
