@@ -53,6 +53,21 @@ function harness(t,fetcher,sessionId) {
  return {nodes,roots,row,select:v=>selection=v,preview:v=>preview=v};
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
+test('comments display before visits; late visits never replace another listener',async t=>{
+ let finish;
+ const h=harness(t,async url=>{
+   if(url.includes('recentOnly=1'))return new Promise(resolve=>{finish=resolve;});
+   return {ok:true,json:async()=>({items:[{at:1,text:'先に表示'}],visitsDeferred:url.includes('/first/'),recentVisits:[]})};
+ });
+ h.roots[0].handlers.click({target:h.row('first','first')});
+ await tick();
+ assert.equal(h.nodes.get('viewerCommentHistoryItems').children[0].children[1].textContent,'先に表示');
+ h.roots[0].handlers.click({target:h.row('second','second')});
+ await tick();
+ finish({ok:true,json:async()=>({recentVisits:[{firstSeenAt:1}]})});
+ await tick();
+ assert.equal(h.nodes.get('viewerRecentVisitsItems').children.length,0);
+});
 test('quick flags load existing marks and patch only the selected field',async t=>{
  const writes=[];
  const h=harness(t,async(url,opts)=>{

@@ -3369,17 +3369,24 @@ const server = createServer(async (request, response) => {
       const username=normalizeTikTokUsername(url.searchParams.get("username") || "");
       const kind=url.searchParams.get("kind")==="visits"?"visits":"comments";
       const withVisits=kind==="comments"&&url.searchParams.get("includeVisits")==="1";
+      if(kind==="visits" && url.searchParams.get("recentOnly")==="1"){
+        const recentVisits=await eventStore.recentListenerVisits(userId,username);
+        sendJson(response,200,{recentVisits});
+        return;
+      }
+      const visitsDeferred=withVisits && url.searchParams.get("deferVisits")==="1";
       const withAnswers=withVisits && username && url.searchParams.get("includeAnswers")==="1";
       const [history,recentVisits,performanceAnswers,flags]=await Promise.all([
         eventStore.listenerHistory(userId,{username,kind,
+          ...(withVisits?{viewer:true}:{}),
           limit:withVisits?40:Number(url.searchParams.get("limit")||200),
           offset:withVisits?0:Number(url.searchParams.get("offset")||0)}),
-        withVisits?eventStore.recentListenerVisits(userId,username).catch(()=>null):undefined,
+        withVisits&&!visitsDeferred?eventStore.recentListenerVisits(userId,username).catch(()=>null):undefined,
         withAnswers?listAnswers(eventStore.pool,username,userId).catch(()=>null):undefined,
         withVisits && url.searchParams.get("flags")==="1" && eventStore.ready
           ?eventStore.pool.query('SELECT good_impression AS "goodImpression", needs_attention AS "needsAttention", gift_excluded AS "giftExcluded" FROM listeners WHERE user_id=$1',[userId]).then(r=>r.rows[0]||null).catch(()=>null):undefined,
       ]);
-      sendJson(response,200,withVisits?{...history,recentVisits,performanceAnswers,flags}:history);
+      sendJson(response,200,withVisits?{...history,recentVisits,visitsDeferred,performanceAnswers,flags}:history);
     } catch (error) {
       sendJson(response, 500, { error: shortError(error) });
     }

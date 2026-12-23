@@ -3,7 +3,7 @@ import {formatObservedWatchTime} from './listener-history-format.js?v=20261110-w
 const commentHistoryLimit=40;
 
 export function historyUrl(userId,username) {
-  return `/api/listeners/${encodeURIComponent(userId)}/history?${new URLSearchParams({kind:'comments',limit:String(commentHistoryLimit),includeVisits:'1',includeAnswers:'1',flags:'1',username})}`;
+  return `/api/listeners/${encodeURIComponent(userId)}/history?${new URLSearchParams({kind:'comments',limit:String(commentHistoryLimit),includeVisits:'1',deferVisits:'1',includeAnswers:'1',flags:'1',username})}`;
 }
 
 export function tiktokProfileUrl(uniqueId) {
@@ -84,6 +84,19 @@ export function setupCommentHistory(list,getContext,onMarksChanged=()=>{}) {
   });
   const cancel=()=>{revision++;controller?.abort();controller=null;flags.hidden=true;};
   const clearVisits=()=>{visits.hidden=true;visitStatus.textContent='';visitResults.replaceChildren();};
+  async function loadVisits(key,ticket,signal) {
+    visits.hidden=false;
+    visitStatus.textContent='来訪履歴を読み込んでいます…';
+    const query=new URLSearchParams({kind:'visits',recentOnly:'1',username:target.username});
+    try {
+      const response=await fetch(`/api/listeners/${encodeURIComponent(target.userId)}/history?${query}`,
+        {headers:{Authorization:`Bearer ${key}`},signal,cache:'no-store'});
+      const data=response.ok?await response.json():null;
+      if(ticket===revision && dialog.open)showVisits(data?.recentVisits);
+    }catch(error){
+      if(error.name!=='AbortError' && ticket===revision && dialog.open)showVisits(null);
+    }
+  }
   function showVisits(items) {
     visits.hidden=false;
     visitStatus.textContent=!Array.isArray(items)?'来訪履歴を取得できませんでした。'
@@ -141,7 +154,8 @@ export function setupCommentHistory(list,getContext,onMarksChanged=()=>{}) {
       localStorage.setItem(storageKey,key);keyInput.value='';
       if(changedKey)onMarksChanged();
       showFlags(data.flags);
-      showVisits(data.recentVisits);
+      if(data.visitsDeferred)void loadVisits(key,ticket,controller.signal);
+      else showVisits(data.recentVisits);
       showAnswers(data.performanceAnswers);
       void loadTopic(key,ticket,controller.signal);
       const items=(data.items||[]).slice(0,commentHistoryLimit);
