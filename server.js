@@ -3372,7 +3372,7 @@ const server = createServer(async (request, response) => {
       const withAnswers=withVisits && username && url.searchParams.get("includeAnswers")==="1";
       const [history,recentVisits,performanceAnswers,flags]=await Promise.all([
         eventStore.listenerHistory(userId,{username,kind,
-          limit:withVisits?30:Number(url.searchParams.get("limit")||200),
+          limit:withVisits?40:Number(url.searchParams.get("limit")||200),
           offset:withVisits?0:Number(url.searchParams.get("offset")||0)}),
         withVisits?eventStore.recentListenerVisits(userId,username).catch(()=>null):undefined,
         withAnswers?listAnswers(eventStore.pool,username,userId).catch(()=>null):undefined,

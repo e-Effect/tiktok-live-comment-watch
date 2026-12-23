@@ -1,6 +1,6 @@
 import {formatObservedWatchTime} from './listener-history-format.js?v=20261110-watch1';
 
-const commentHistoryLimit=30;
+const commentHistoryLimit=40;
 
 export function historyUrl(userId,username) {
   return `/api/listeners/${encodeURIComponent(userId)}/history?${new URLSearchParams({kind:'comments',limit:String(commentHistoryLimit),includeVisits:'1',includeAnswers:'1',flags:'1',username})}`;
