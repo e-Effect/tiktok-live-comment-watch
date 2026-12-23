@@ -3115,7 +3115,7 @@ const server = createServer(async (request, response) => {
             || collectors.some(s=>s.lastCollectorEventAt>=now-180000 || s.pendingDatabaseEvents.length)) {
             sendJson(response,409,{error:'配信外の受信待機中に実行してください'});return;
           }
-          if (eventStore.directoryWork || eventStore.shortSearchIndexPromise || eventStore.scopedRecentIndexPromise || eventStore.listenerSearchIndexPromise || eventStore.scopedCoinsIndexPromise) {
+          if (eventStore.directoryWork || eventStore.viewerMarksIndexPromise || eventStore.shortSearchIndexPromise || eventStore.scopedRecentIndexPromise || eventStore.listenerSearchIndexPromise || eventStore.scopedCoinsIndexPromise) {
             sendJson(response,409,{error:'索引作業中です'});return;
           }
           if (target==='reader'||target==='remove-reader') {

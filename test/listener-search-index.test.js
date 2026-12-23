@@ -75,6 +75,30 @@ function assertReleased(state) {
   assert.ok(!state.calls.some(({sql})=>/BEGIN|UPDATE |INSERT |DELETE |ALTER TABLE|listeners_search_trgm_idx/.test(sql)));
 }
 
+test('viewer marks index covers only tagged listeners and uses concurrent maintenance',async()=>{
+  const store=new EventStore();
+  let built=false, released=false;
+  const pool={connect:async()=>({
+    async query({text,values}){
+      if(text.includes('pg_backend_pid'))return {rows:[{pid:12}]};
+      if(text.includes('SELECT indisvalid')){
+        assert.deepEqual(values,['listeners_viewer_marks_idx']);
+        assert.match(text,/indrelid = 'listeners'/);
+        return {rows:built?[{indisvalid:true}]:[]};
+      }
+      if(text.includes('pg_try_advisory_lock'))return {rows:[{acquired:true}]};
+      if(text.startsWith('CREATE INDEX')){
+        assert.equal(text,'CREATE INDEX CONCURRENTLY IF NOT EXISTS listeners_viewer_marks_idx ON listeners (user_id) INCLUDE (good_impression, gift_excluded) WHERE good_impression OR gift_excluded');
+        built=true;
+      }
+      return {rows:[]};
+    },
+    release(discard){released=discard;}
+  })};
+  assert.equal(await store.initializeListenerSearchIndex(pool,'marks'),true);
+  assert.ok(built && released);
+});
+
 test('valid normalized index is metadata-only and health never polls the database', async () => {
   const {store,state}=fixture({valid:true});
   assert.equal(await store.initializeListenerSearchIndex(),true);
