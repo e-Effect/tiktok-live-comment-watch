@@ -82,7 +82,7 @@ test('retry asks Astra for a different chain once and keeps the live profile on 
   t.after(()=>ai.dispose());
   const history=associationHistory({ready:true,pool:{query:async(sql,args)=>{
     if(sql.startsWith('SELECT words FROM'))return {rows:[{words}]};
-    if(sql.startsWith('INSERT')) {saved.push(args);return {rows:[{words:args[2]}]};}
+    if(sql.startsWith('INSERT')) {saved.push(args);return {rows:[{words:args[4]}]};}
     return {rows:[]};
   }}},ai);
   const id='12345678-0000-4000-8000-123456789012';
@@ -90,11 +90,47 @@ test('retry asks Astra for a different chain once and keeps the live profile on 
   assert.equal(calls.length,1);
   assert.equal(calls[0].model,'gpt-6.3-astra');
   assert.equal(calls[0].reasoning.effort,'medium');
-  assert.deepEqual(JSON.parse(calls[0].input).previous,words);
+  assert.deepEqual(JSON.parse(calls[0].input).pastAnswers,[words]);
   assert.equal(saved.length,1);
-  assert.ok(saved[0][4].startsWith('retry:'+id+':'));
+  assert.match(saved[0][5],/^retry:[a-f0-9]{64}$/);
   assert.deepEqual(results.find(Boolean).words,['車','屋台','たこ焼き']);
   assert.equal(ai.profile('association').model,'gpt-6.2-sol');
+});
+
+test('retry rejects the first answer after later alternatives, including outside prompt limit',async t=>{
+  const calls=[];
+  const ai=new LiveAiAssist({apiKey:'fixture',fetchImpl:async(_,o)=>{calls.push(JSON.parse(o.body));return reply;}});
+  t.after(()=>ai.dispose());
+  const old={words:['車','屋 台','たこ焼き']};
+  const others=Array.from({length:65},(_,i)=>({words:['車','別案'+i,'たこ焼き']}));
+  const history=associationHistory({ready:true,pool:{query:async(sql,args)=>{
+    if(sql.includes('WHERE id=$1')) return {rows:[{words}]};
+    if(sql.includes('ORDER BY asked_at')) {
+      assert.deepEqual(args,['車','たこ焼き']);
+      return {rows:[...others,old]};
+    }
+    assert.ok(!sql.startsWith('INSERT'));
+    return {rows:[]};
+  }}},ai);
+  const result=await history.retry('12345678-0000-4000-8000-123456789012');
+  assert.deepEqual(result,{unchanged:true});
+  const sent=JSON.parse(calls[0].input).pastAnswers;
+  assert.equal(sent.length,60);
+  assert.deepEqual(sent[1],others[0].words);
+});
+
+test('retry discards a duplicate that appeared while Astra was generating',async t=>{
+  const ai=new LiveAiAssist({apiKey:'fixture',fetchImpl:async()=>reply});
+  t.after(()=>ai.dispose());
+  const history=associationHistory({ready:true,pool:{query:async(sql,args)=>{
+    if(sql.includes('WHERE id=$1'))return {rows:[{words:['ＡＢ','他','たこ焼き']}]};
+    if(sql.startsWith('INSERT')){
+      assert.match(sql,/WHERE NOT EXISTS/);
+      assert.deepEqual(args[6],['ab','屋台','たこ焼き']);
+    }
+    return {rows:[]};
+  }}},ai);
+  assert.deepEqual(await history.retry('12345678-0000-4000-8000-123456789012'),{unchanged:true});
 });
 
 test('history presents replay and allows rating, change and undo',async()=>{
