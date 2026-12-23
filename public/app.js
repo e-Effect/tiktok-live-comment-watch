@@ -1273,7 +1273,7 @@ function applyRealtimePayload(sessionId, type, payload) {
   for (const user of payload?.users || []) {
     const prior = cache.get(String(user.userId || ""));
     const leagueChanged = (user.creatorLeague || "") !== (prior?.creatorLeague || "");
-    if ((user.coins30d !== prior?.coins30d || leagueChanged) &&
+    if ((user.coins60d !== prior?.coins60d || leagueChanged) &&
       (next.gifts || []).some(gift => gift.userId === user.userId)) session.giftDetailsChanged = true;
     upsertRealtimeUser(cache, user);
     const userId = String(user?.userId || "");
@@ -1414,7 +1414,7 @@ function refreshEventDisplayState(events, cache) {
       uniqueId: user.uniqueId || event.uniqueId || "",
       contributionRank: user.contributionRank || "",
       creatorLeague: user.creatorLeague ?? event.creatorLeague,
-      coins30d: user.coins30d ?? null,
+      coins60d: user.coins60d ?? null,
       avatarUrl: event.avatarUrl || user.avatarUrl || "",
       followedToday: Boolean(user.followedToday),
       isFollowingHost: user.isFollowingHost,
@@ -2316,8 +2316,8 @@ function renderDecoratedName(user,showLedger=false) {
   const badge = rank ? `<span class="viewer-rank viewer-rank-${rank.toLowerCase()}" title="直近90日のリスナーランク：${rank}" aria-label="ランク${rank}">${rank}</span>` : "";
   const league = /^(?:A[123]|B[123])$/.test(user.creatorLeague || "") ? user.creatorLeague : "";
   const leagueBadge = league ? `<span class="viewer-league" title="TikTok LIVE 日本リーグのランキング掲載区分">リーグ ${league}</span>` : "";
-  const coins = typeof user.coins30d === "number" && Number.isFinite(user.coins30d)
-    ? `<span class="viewer-coins" title="直近30日間にこの配信者へ送った合計コイン（少額ギフト含む・保存済み記録）">30日：${formatNumber(user.coins30d)}コイン</span>` : "";
+  const coins = typeof user.coins60d === "number" && Number.isFinite(user.coins60d)
+    ? `<span class="viewer-coins" title="直近60日間にこの配信者へ送った合計コイン（少額ギフト含む・保存済み記録）">60日：${formatNumber(user.coins60d)}コイン</span>` : "";
   const recorded=user.screenshotRecorded ? '<span class="screenshot-record-badge">記録ID</span>' : '';
   const marks=showLedger && !sessions.get(selectedSessionId)?.preview ? ledgerMarks.get(String(user.userId))||0 : 0;
   const good=marks&1 ? '<span class="ledger-good" role="img" aria-label="いい印象" title="いい印象">✓</span>' : '';

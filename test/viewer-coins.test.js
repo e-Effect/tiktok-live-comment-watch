@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 test('display reads batch ten users, include all coins and reuse cached totals',async()=>{
  let calls=0,notified=[];
  const coins=new ViewerCoins({ready:true,pool:{async query(sql,args){
-  calls++;assert.match(sql,/INTERVAL '30 days'/);assert.match(sql,/SUM\(diamonds\)/);assert.doesNotMatch(sql,/item_count/);assert.equal(args[0].length,10);assert.equal(args[1],'host');
+  calls++;assert.match(sql,/INTERVAL '60 days'/);assert.match(sql,/SUM\(diamonds\)/);assert.doesNotMatch(sql,/item_count/);assert.equal(args[0].length,10);assert.equal(args[1],'host');
   return {rows:[{user_id:'0',coins:'101'}]};
  }}},'host',ids=>notified=ids);
  for(let i=0;i<10;i++)assert.equal(coins.get(String(i)),null);
@@ -24,7 +24,7 @@ test('coins appear after name and badge, zero is distinct from unknown',()=>{
  const src=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const fn=src.slice(src.indexOf('function renderDecoratedName('),src.indexOf('function renderEventAvatar('));
  const ctx={escapeHtml:String,heartMeMark:()=>'',todayFollowMark:()=>'',formatNumber:n=>n.toLocaleString('en-US')};vm.createContext(ctx);vm.runInContext(fn,ctx);
- assert.match(ctx.renderDecoratedName({nickname:'名前',coins30d:1234}),/名前.*30日：1,234コイン/);
- assert.match(ctx.renderDecoratedName({nickname:'名前',coins30d:0}),/30日：0コイン/);
- assert.equal(ctx.renderDecoratedName({nickname:'名前',coins30d:null}),'名前');
+ assert.match(ctx.renderDecoratedName({nickname:'名前',coins60d:1234}),/名前.*60日：1,234コイン/);
+ assert.match(ctx.renderDecoratedName({nickname:'名前',coins60d:0}),/60日：0コイン/);
+ assert.equal(ctx.renderDecoratedName({nickname:'名前',coins60d:null}),'名前');
 });
