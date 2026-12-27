@@ -6,6 +6,7 @@ import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { constants as zlibConstants, createGzip, gzipSync } from "node:zlib";
+import { liveOutput, outputStats } from "./lib/live-output.js";
 import { EventStore } from "./lib/event-store.js";
 import { trialOptions } from "./lib/trial-metrics.js";
 import { noContributionRank } from "./lib/contribution-rank-v2.js";
@@ -2602,7 +2603,7 @@ const server = createServer(async (request, response) => {
       ...(allowedOrigin ? { "Access-Control-Allow-Origin": allowedOrigin, Vary: "Origin" } : {})
     });
     const send = (item) => {
-      response.write(`id: ${Math.max(1, Number(item.at) || Date.now())}\nevent: live_event\ndata: ${JSON.stringify(item)}\n\n`);
+      output.write(`id: ${Math.max(1, Number(item.at) || Date.now())}\nevent: live_event\ndata: ${JSON.stringify(item)}\n\n`);
     };
     const buffered = [];
     let replaying = true;
@@ -2610,6 +2611,15 @@ const server = createServer(async (request, response) => {
       if (replaying) buffered.push(item);
       else send(item);
     };
+    const output = liveOutput(response, response, () => {
+      clearInterval(keepAliveTimer);
+      realtimeIntegrationBus.off("event", onEvent);
+    });
+    const keepAliveTimer = setInterval(() => {
+      output.write(`event: heartbeat\ndata: ${JSON.stringify({ at: Date.now() })}\n\n`);
+    }, 15000);
+    keepAliveTimer.unref?.();
+    request.once("close", output.close);
     realtimeIntegrationBus.on("event", onEvent);
     for (const item of realtimeIntegrationReplay) {
       if (Number(item.at || 0) > requestedSince) send(item);
@@ -2618,15 +2628,7 @@ const server = createServer(async (request, response) => {
     for (const item of buffered) {
       if (Number(item.at || 0) > requestedSince) send(item);
     }
-    response.write(`event: ready\ndata: ${JSON.stringify({ at: Date.now() })}\n\n`);
-    const keepAliveTimer = setInterval(() => {
-      response.write(`event: heartbeat\ndata: ${JSON.stringify({ at: Date.now() })}\n\n`);
-    }, 15000);
-    keepAliveTimer.unref?.();
-    request.on("close", () => {
-      clearInterval(keepAliveTimer);
-      realtimeIntegrationBus.off("event", onEvent);
-    });
+    output.write(`event: ready\ndata: ${JSON.stringify({ at: Date.now() })}\n\n`);
     return;
   }
 
@@ -3115,7 +3117,7 @@ const server = createServer(async (request, response) => {
             || collectors.some(s=>s.lastCollectorEventAt>=now-180000 || s.pendingDatabaseEvents.length)) {
             sendJson(response,409,{error:'配信外の受信待機中に実行してください'});return;
           }
-          if (eventStore.directoryWork || eventStore.viewerMarksIndexPromise || eventStore.shortSearchIndexPromise || eventStore.scopedRecentIndexPromise || eventStore.listenerSearchIndexPromise || eventStore.scopedCoinsIndexPromise) {
+          if (eventStore.directoryWork || eventStore.viewerAlertIndexPromise || eventStore.viewerMarksIndexPromise || eventStore.shortSearchIndexPromise || eventStore.scopedRecentIndexPromise || eventStore.listenerSearchIndexPromise || eventStore.scopedCoinsIndexPromise) {
             sendJson(response,409,{error:'索引作業中です'});return;
           }
           if (target==='reader'||target==='remove-reader') {
@@ -3504,24 +3506,23 @@ const server = createServer(async (request, response) => {
         ? createGzip({ flush: zlibConstants.Z_SYNC_FLUSH })
         : response;
       if (acceptsGzip) stream.pipe(response);
+      const output = liveOutput(response, stream, () => {
+        clearInterval(keepAliveTimer);
+        session.off("event", send);
+      });
       const send = (event) => {
-        stream.write(`event: ${event.type}\ndata: ${JSON.stringify(event.payload)}\n\n`);
-        if (acceptsGzip) stream.flush(zlibConstants.Z_SYNC_FLUSH);
+        output.write(`event: ${event.type}\ndata: ${JSON.stringify(event.payload)}\n\n`);
       };
+      const keepAliveTimer = setInterval(() => {
+        send({ type: "heartbeat", payload: { at: Date.now() } });
+      }, 15000);
+      keepAliveTimer.unref?.();
+      request.once("close", output.close);
       // Subscribe before taking the initial snapshot. This closes the tiny gap
       // where a live event could previously arrive after the snapshot was made
       // but before the stream listener was attached.
       session.on("event", send);
       send({ type: "snapshot", payload: session.snapshot() });
-      const keepAliveTimer = setInterval(() => {
-        send({ type: "heartbeat", payload: { at: Date.now() } });
-      }, 15000);
-      keepAliveTimer.unref?.();
-      request.on("close", () => {
-        clearInterval(keepAliveTimer);
-        session.off("event", send);
-        if (acceptsGzip && !stream.destroyed) stream.end();
-      });
       return;
     }
 
@@ -3623,7 +3624,7 @@ setInterval(() => {
     pending: current.reduce((n,s) => n + s.pendingDatabaseEvents.length + s.persistenceQueues.critical.length + s.persistenceQueues.background.length,0),
     visitPending: eventStore.visitEnrichmentPending,
     activeStream: current.some(s => s.recordingEnabled && Date.now() - Number(s.lastEventAt || 0) < 900000),
-    memory: process.memoryUsage()
+    memory: process.memoryUsage(), liveOutput: outputStats()
   });
 }, 15000).unref?.();
 
