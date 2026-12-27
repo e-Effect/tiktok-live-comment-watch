@@ -18,6 +18,27 @@ test('association playbook uses distinct, renderable examples and keeps the sing
 const tick=()=>new Promise(r=>setImmediate(r));
 const reply=text=>({ok:true,json:async()=>({status:'completed',output:[{content:[{type:'output_text',text}]}]})});
 
+test('association: decorated separators and requests only change the parsed endpoints',()=>{
+  assert.deepEqual(topicOf('お金······▸趣味'),['お金','趣味']);
+  assert.deepEqual(topicOf('猫⤴おじいさん'),['猫','おじいさん']);
+  assert.deepEqual(topicOf('りんご→たこ焼きでお願いします'),['りんご','たこ焼き']);
+  assert.deepEqual(topicOf('りんご→坊主！'),['りんご','坊主']);
+  for(const mark of ['👉🏻','↪️','→→','⏩','➡️','⤵︎','⇛','ー＞','==>','>>','➜','⬇️']){
+    assert.deepEqual(topicOf('車 '+mark+' たこ焼き、お願いします！🙏'),['車','たこ焼き']);
+  }
+  for(const text of ['こんばんは！','犬→猫→空！','→お願いします','猫→！','猫→お願いします！'])
+    assert.equal(topicOf(text),undefined);
+  const ai=new LiveAiAssist({apiKey:'fixture'});
+  ai.configure('s',true,'smart',false,true);
+  for(const text of ['車······▸たこ焼きでお願いします','車⤴たこ焼き！']){
+    ai.submit('s',{text,at:Date.now()});
+    assert.equal(ai.snapshot('s').items[0].comment,text);
+    assert.deepEqual(ai.snapshot('s').items[0].words,['車','キッチンカー','たこ焼き']);
+  }
+  assert.equal(ai.calls.length,0);
+  ai.dispose();
+});
+
 test('association: examples, arrows, strict two endpoints and plain output only',()=>{
   assert.deepEqual(topicOf('いちご➞いす'),['いちご','いす']);
   for (const mark of ['▶︎','▶️','▶','▷','▸','▹','►','▻']) {
@@ -56,7 +77,7 @@ test('association: no batching, coalesce same topic, keep authors private, cance
   const send=(text,nickname='秘密')=>ai.submit('s',{text,nickname,at:Date.now()});
   for(const text of ['これは何？','@name→海','A→B→C','通常コメント'])send(text);
   assert.equal(calls.length,0);
-  send('Ａ ⇒ 海');send('Ａ->海','別人');send('牛→時計');
+  send('Ａ ⤴ 海でお願いします！');send('Ａ->海','別人');send('牛→時計');
   assert.equal(calls.length,2);
   assert.equal(calls[0].body.model,'gpt-6.2-sol');
   assert.equal(calls[0].body.reasoning.effort,'medium');
