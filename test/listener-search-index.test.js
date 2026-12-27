@@ -75,6 +75,31 @@ function assertReleased(state) {
   assert.ok(!state.calls.some(({sql})=>/BEGIN|UPDATE |INSERT |DELETE |ALTER TABLE|listeners_search_trgm_idx/.test(sql)));
 }
 
+test('viewer alerts allow snapshot waits only on the discarded maintenance connection',async()=>{
+  const store=new EventStore();
+  const calls=[];
+  let built=false, discarded=false;
+  const pool={connect:async()=>({
+    async query({text,values}){
+      calls.push(text);
+      if(text.includes('pg_backend_pid'))return {rows:[{pid:17}]};
+      if(text.includes('SELECT indisvalid')){
+        assert.deepEqual(values,['listeners_viewer_alerts_idx']);
+        return {rows:[{indisvalid:built}]};
+      }
+      if(text.includes('pg_try_advisory_lock'))return {rows:[{acquired:true}]};
+      if(text.startsWith('CREATE INDEX'))built=true;
+      return {rows:[]};
+    },
+    release(discard){discarded=discard;}
+  })};
+  assert.equal(await store.initializeListenerSearchIndex(pool,'alerts'),true);
+  assert.ok(calls.includes("SET lock_timeout = '180s'"));
+  assert.ok(calls.includes('DROP INDEX CONCURRENTLY IF EXISTS listeners_viewer_alerts_idx'));
+  assert.ok(calls.includes('CREATE INDEX CONCURRENTLY IF NOT EXISTS listeners_viewer_alerts_idx ON listeners (user_id) INCLUDE (needs_attention, welcome_notice) WHERE needs_attention OR welcome_notice'));
+  assert.ok(discarded);
+});
+
 test('viewer marks index covers only tagged listeners and uses concurrent maintenance',async()=>{
   const store=new EventStore();
   let built=false, released=false;
