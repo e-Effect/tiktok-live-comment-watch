@@ -624,6 +624,31 @@ async function loadBirthdaySection(section,userId) {
   const day=section.querySelector('[data-birthday-day]');
   const button=section.querySelector('[data-birthday-save]');
   const url=`/api/listeners/${encodeURIComponent(userId)}/birthday`;
+  const host=cleanUsername();
+  const clearBirthday=document.createElement('button');
+  clearBirthday.type='button';clearBirthday.textContent='誕生日を削除';
+  section.append(' ',clearBirthday);
+  clearBirthday.onclick=async()=>{
+    if(!confirm('登録済みの誕生日と変更希望を削除しますか？'))return;
+    try{
+      const r=await api(url,{method:'DELETE'});
+      if(!r.ok)throw Error();
+      month.value=day.value='';status.textContent='未登録';
+    }catch{alert('削除できませんでした')}
+  };
+  if(host){
+    const line=document.createElement('p'),forget=document.createElement('button');
+    forget.type='button';forget.textContent='呼び名を解除';
+    section.append(line);
+    const show=({name})=>{
+      line.textContent='こぐまの呼び名（@'+host+'）：'+(name||'未登録')+' ';
+      if(name)line.append(forget);
+    };
+    koguma('get',userId,null,host).then(show).catch(()=>{line.textContent='呼び名を取得できませんでした'});
+    forget.onclick=()=>{
+      if(confirm('この呼び名を解除しますか？'))koguma('forget',userId,null,host).then(show).catch(()=>alert('解除できませんでした'));
+    };
+  }
   button.disabled=true;
   try {
     const response=await api(url); if(!response.ok) throw new Error('誕生日を取得できませんでした');
@@ -645,6 +670,29 @@ async function loadBirthdaySection(section,userId) {
   });
 }
 
+async function koguma(action,userId,proof,username=cleanUsername()){
+  const r=await api('/api/listeners/koguma',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,action,userId,proof})});
+  if(!r.ok)throw Error('配信者IDと連携先を確認してください');
+  return r.json();
+}
+document.querySelector('#pairKoguma').onclick=async()=>{
+  const host=cleanUsername();
+  if(!host)return alert('先に配信者IDを入力してください');
+  const s=prompt('@'+host+' のこぐまリモコンのURLを入力してください。連携をやめる場合は「解除」と入力してください。');
+  if(!s)return;
+  try{
+    if(s==='解除'){
+      if(!confirm('@'+host+' の連携を解除しますか？ 登録内容は残ります。'))return;
+      await koguma('unlink',null,null,host);return alert('解除しました');
+    }
+    const room=/^https:\/\/koguma-studio-7uvowo\.pages\.dev\/(?:remote(?:\.html)?)?(?:\?[^#]*)?#([a-f0-9]{32})$/.exec(s.trim())?.[1];
+    if(!room)return alert('リモコンのURLを末尾まで入力してください');
+    if(!confirm('@'+host+' の呼び名と誕生日の挨拶を、この画面に表示しますか？'))return;
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('greetings:'+room));
+    await koguma('pair',null,Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join(''),host);
+    alert('連携しました。こぐまの表示画面を開き直してください。');
+  }catch(e){alert(e.message)}
+};
 function historySection(kind, history = {}) {
   const items = history.items || [];
   const total = Number(history.total || 0);
