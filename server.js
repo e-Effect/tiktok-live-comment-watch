@@ -53,6 +53,8 @@ if (!globalThis.process) {
 const PORT = Number(globalThis.__TIKTOK_LIVE_PORT__ || globalThis.process?.env?.PORT || 3030);
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
+import {createGreetings} from './lib/koguma.js';
+const greetings=createGreetings(()=>eventStore.pool);
 const sessions = new Map();
 const listenerSummaryCache = new Map();
 const listenerSummaryInFlight = new Map();
@@ -847,7 +849,8 @@ class LiveSession extends EventEmitter {
     this.userStats.set(current.userId, current);
     this.emitNormalized({ ...comment, type: "comment" });
     this.checkFirstVisitClaim(comment).catch(() => {});
-    this.checkBirthday(comment).catch(() => {});
+    if(this.mode==='collector')greetings.event(this,comment).then(handled=>handled||this.checkBirthday(comment)).catch(()=>{});
+    else this.checkBirthday(comment).catch(()=>{});
     this.broadcast("comment", {
       comment: this.decorateUserEvent(comment),
       summary: this.summary(),
@@ -963,11 +966,11 @@ class LiveSession extends EventEmitter {
 
   async checkBirthday(comment) {
     if (!this.recordingEnabled || comment.source === "initial") return;
-    const birthday = parseBirthdayComment(comment.text);
+    const birthday = comment.kogumaDate || parseBirthdayComment(comment.text);
     if (!birthday || isAnonymousListenerIdentity(comment)) return;
     this.birthdaySeen ||= new Set();
     const key = `${comment.userId}:${birthday}`;
-    if (this.birthdaySeen.has(key)) return;
+    if (!comment.kogumaDate && this.birthdaySeen.has(key)) return;
     this.birthdaySeen.add(key);
     try {
       const result = await eventStore.registerBirthday(String(comment.userId),birthday);
@@ -977,6 +980,7 @@ class LiveSession extends EventEmitter {
       this.emitNormalized({id:randomUUID(),type:"birthday_alert",userId:comment.userId,
         uniqueId:comment.uniqueId||"",nickname:comment.nickname||"TikTokユーザー",avatarUrl:comment.avatarUrl||"",
         text,at:Date.now(),source:comment.source||"live"});
+      return result;
     } catch (error) { this.birthdaySeen.delete(key); throw error; }
   }
 
@@ -1095,6 +1099,7 @@ class LiveSession extends EventEmitter {
       this.checkGiftExclusion(event).catch((error) => console.warn("Gift exclusion delivery failed:", error.message));
       return;
     }
+    if(event.type==='join'&&this.mode==='collector')greetings.event(this,event);
     publishRealtimeIntegrationEvent(this, event);
     if (event?.type !== "super_lurker_alert") this.checkSuperLurker(event).catch(() => {});
     this.queueDatabaseEvent(event);
@@ -2565,6 +2570,17 @@ async function ingestCollectorBatch(body) {
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host}`);
 
+  if(request.method==='POST'&&url.pathname==='/api/koguma'){
+    try{
+      const result=await greetings.poll(request.headers.authorization?.slice(7),url.searchParams.get('since'));
+      return sendJson(response,result?200:403,result||{});
+    }catch{return sendJson(response,503,{})}
+  }
+  if(request.method==='POST'&&url.pathname==='/api/listeners/koguma'){
+    if(!requireListenerAdmin(request,response))return;
+    try{return sendJson(response,200,await greetings.admin(await readBody(request)))}
+    catch{return sendJson(response,400,{error:'配信者IDと連携先を確認してください'})}
+  }
   if (request.method === "POST" && url.pathname === "/api/integrations/live-ticket") {
     if (!requireListenerAdmin(request, response)) return;
     const issued = issueRealtimeIntegrationTicket();
@@ -3252,7 +3268,10 @@ const server = createServer(async (request, response) => {
     if (!requireListenerAdmin(request,response)) return;
     try {
       const userId=decodeURIComponent(birthdayMatch[1]);
-      if (request.method === "GET") sendJson(response,200,await eventStore.listenerBirthday(userId));
+      if (request.method === "DELETE") {
+        await eventStore.pool.query('DELETE FROM listener_birthdays WHERE user_id=$1',[userId]);
+        sendJson(response,200,{ok:true});
+      }else if (request.method === "GET") sendJson(response,200,await eventStore.listenerBirthday(userId));
       else if (request.method === "PUT") {
         const {birthday}=await readBody(request);
         if (!validBirthday(birthday)) { sendJson(response,400,{error:"正しい月日を入力してください"}); return; }
