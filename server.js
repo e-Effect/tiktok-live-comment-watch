@@ -54,7 +54,9 @@ const PORT = Number(globalThis.__TIKTOK_LIVE_PORT__ || globalThis.process?.env?.
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
 import {createGreetings} from './lib/koguma.js';
+import {recorder} from './lib/koron-friends.js';
 const greetings=createGreetings(()=>eventStore.pool);
+const friends=process.env.KORON_FRIENDS==='off'?null:recorder(()=>eventStore.ready&&eventStore.pool);
 const sessions = new Map();
 const listenerSummaryCache = new Map();
 const listenerSummaryInFlight = new Map();
@@ -413,11 +415,13 @@ class LiveSession extends EventEmitter {
       this.markSeen(person, at, 'roomUser', {passive:true});
       if (!this.recordingEnabled) return;
       // This is durable presence evidence, not an instantaneous entry or a gift.
-      this.queueDatabaseEvent({
+      const visit={
         id:roomUserVisitEventId(data.roomId,person.userId),type:'room_user_visit',
         ...person,...pipelineTimestamps(data),at,source:'roomUser',
         payload:{roomId:data.roomId,snapshotList:data.snapshotList,detection:'snapshot'},
-      });
+      };
+      this.queueDatabaseEvent(visit);
+      if(this.mode==='collector')friends?.accept(this,visit,greetings.activeDisplay(this.username));
       queueMicrotask(() => this.flushPendingDatabaseEvents().catch(() => {}));
     });
 
@@ -1102,6 +1106,7 @@ class LiveSession extends EventEmitter {
     }
     if(event.type==='join'&&this.mode==='collector')greetings.event(this,event);
     publishRealtimeIntegrationEvent(this, event);
+    if(this.mode==='collector')friends?.accept(this,event,greetings.activeDisplay(this.username));
     if (event?.type !== "super_lurker_alert") this.checkSuperLurker(event).catch(() => {});
     this.queueDatabaseEvent(event);
     // Coalesce this HTTP batch into one durable append, without holding SSE.
@@ -3598,6 +3603,11 @@ const server = createServer(async (request, response) => {
 });
 
 await eventStore.init();
+if(friends&&EXTERNAL_COLLECTOR_ENABLED){
+  const flush=()=>friends.flush().catch(()=>console.warn('Koron scores unavailable'));
+  void flush();
+  setInterval(flush,1500).unref();
+}
 if(eventStore.ready) await loadAttentionReservations().catch(()=>{});
 
 const refreshNoonRank = dailyRank(eventStore, "mentalist_k");
