@@ -909,6 +909,7 @@ class LiveSession extends EventEmitter {
     this.userStats.set(user.userId, user);
 
     this.emitNormalized({ ...normalizedGift, type: "gift" });
+    if(this.mode==='collector'&&!normalizedGift.slotExcluded)greetings.event(this,{...normalizedGift,type:'gift'});
     this.broadcast("gift", {
       gift: this.decorateUserEvent(normalizedGift),
       summary: this.summary(),
@@ -2572,7 +2573,7 @@ const server = createServer(async (request, response) => {
 
   if(request.method==='POST'&&url.pathname==='/api/koguma'){
     try{
-      const result=await greetings.poll(request.headers.authorization?.slice(7),url.searchParams.get('since'));
+      const result=await greetings.poll(request.headers.authorization?.slice(7),url.searchParams.get('since'),url.searchParams.get('mode'));
       return sendJson(response,result?200:403,result||{});
     }catch{return sendJson(response,503,{})}
   }
