@@ -41,6 +41,48 @@ async function reservedIds(method="GET",id="") {
     el.reservedStatus.textContent=(method==="POST"?"登録しました。":method==="DELETE"?"解除しました。":"")+"登録 "+result.items.length+" 件";
   } catch(error){if(request===reservedRequest)el.reservedStatus.textContent=error.message;}
 }
+
+document.querySelector('#koronFriends').onclick=async()=>{
+  if(cleanUsername().toLowerCase().replace(/^@/,'')!=='mentalist_k')return alert('配信者IDを確認してください');
+  const panel=document.createElement('dialog');
+  panel.style.cssText='width:min(95vw,940px);max-height:85dvh;overflow:auto;border:0;border-radius:8px;padding:18px;color:#28263a;background:white';
+  panel.innerHTML='<form method="dialog"><button style="float:right">閉じる</button></form><h2>ころんの交友関係</h2><section></section><p role="status"></p><button type="button">さらに表示</button>';
+  document.body.append(panel);
+  panel.onclose=()=>panel.remove();
+  panel.showModal();
+  const list=panel.querySelector('section'),status=panel.querySelector('p'),more=panel.lastElementChild;
+  const labels=['好き度','なつき度','信頼度','親近感','感謝度','期待度','思い出度','遊びたい度'];
+  let cursor='';
+  more.onclick=async()=>{
+    more.disabled=true;status.textContent='読み込み中…';
+    try{
+      const {items,next}=await koguma('friends',cursor,null,'mentalist_k');
+      if(!panel.open)return;
+      for(const {name,handle,score:s} of items){
+        const row=document.createElement('details'),title=document.createElement('summary');
+        row.style.cssText='border-bottom:1px solid #ddd;padding:12px 0';
+        title.style.cursor='pointer';
+        title.textContent=name+(handle?'  @'+handle:'')+'　来訪 '+s.visits+'日　好き度 '+s.values[0];
+        row.append(title);
+        const info=document.createElement('p');
+        info.textContent='最終集計 '+new Date(s.asOf*86400000).toISOString().slice(0,10)+' 時点　連続 '+s.streak+'日　ハートミー '+s.hearts+'日　コメント '+s.comments+'件　応援 '+s.total+'コイン';
+        row.append(info);
+        const grid=document.createElement('div');
+        grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px';
+        labels.forEach((label,i)=>{
+          const cell=document.createElement('div'),bar=document.createElement('meter');
+          bar.max=100;bar.value=s.values[i];bar.style.width='95%';
+          cell.append(label+' '+s.values[i],document.createElement('br'),bar);grid.append(cell);
+        });
+        row.append(grid);list.append(row);
+      }
+      cursor=next;more.hidden=!next;
+      status.textContent=list.childElementCount?list.childElementCount+'人を表示中':'まだ記録がありません';
+    }catch{status.textContent='取得できませんでした。管理キーと接続をご確認ください。'}
+    finally{more.disabled=false}
+  };
+  more.click();
+};
 el.reservedPanel.addEventListener("toggle",()=>{if(el.reservedPanel.open)reservedIds();});
 el.reservedScope.addEventListener("change",()=>reservedIds());
 el.reservedForm.addEventListener("submit",event=>{event.preventDefault();reservedIds("POST",el.reservedId.value.trim());});
